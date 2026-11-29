@@ -14,6 +14,9 @@
 const AlumniCloudSync = (() => {
   const SYNC_VERSION = 'v1';
   const FIREBASE_DB_URL = 'https://jnvgfamily-a154e-default-rtdb.asia-southeast1.firebasedatabase.app/jnvg_v1';
+  const FIREBASE_WEB_API_KEY = 'AIzaSyBREW8sMOwU5KhEuQ7CW2XwR6IgODzaLMg';
+  const FIREBASE_AUTH_BASE = 'https://identitytoolkit.googleapis.com/v1';
+  if (typeof window !== 'undefined') window.JNVG_FIREBASE_WEB_API_KEY = FIREBASE_WEB_API_KEY;
   const BASE_URL = 'https://ntfy.sh';
   const FEED_TOPIC = `jnvg_feed_${SYNC_VERSION}`;
   const REG_TOPIC = `jnvg_reg_${SYNC_VERSION}`;
@@ -51,9 +54,108 @@ const AlumniCloudSync = (() => {
   function getFirebaseAuthQuery() {
     try {
       const token = (typeof window !== 'undefined' && window.JNVG_FIREBASE_ID_TOKEN) ||
-        (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('JNVG_FIREBASE_ID_TOKEN')) || '';
+        (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('JNVG_FIREBASE_ID_TOKEN')) ||
+        (typeof localStorage !== 'undefined' && localStorage.getItem('JNVG_FIREBASE_ID_TOKEN')) || '';
       return token ? `auth=${encodeURIComponent(token)}` : '';
     } catch (e) { return ''; }
+  }
+
+  function saveFirebaseSession(data) {
+    try {
+      if (!data || !data.idToken) return;
+      if (typeof window !== 'undefined') window.JNVG_FIREBASE_ID_TOKEN = data.idToken;
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('JNVG_FIREBASE_ID_TOKEN', data.idToken);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('JNVG_FIREBASE_ID_TOKEN', data.idToken);
+        if (data.refreshToken) localStorage.setItem('JNVG_FIREBASE_REFRESH_TOKEN', data.refreshToken);
+        if (data.localId) localStorage.setItem('JNVG_FIREBASE_UID', data.localId);
+      }
+    } catch (e) {}
+  }
+
+  async function firebaseSignUp(email, password) {
+    try {
+      const res = await fetch(`${FIREBASE_AUTH_BASE}/accounts:signUp?key=${FIREBASE_WEB_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true })
+      });
+      const data = await res.json();
+      if (res.ok && data.idToken) {
+        saveFirebaseSession(data);
+        return { success: true, data };
+      }
+      return { success: false, error: (data.error && data.error.message) || 'SIGNUP_FAILED' };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
+  async function firebaseSignIn(email, password) {
+    try {
+      const res = await fetch(`${FIREBASE_AUTH_BASE}/accounts:signInWithPassword?key=${FIREBASE_WEB_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true })
+      });
+      const data = await res.json();
+      if (res.ok && data.idToken) {
+        saveFirebaseSession(data);
+        return { success: true, data };
+      }
+      return { success: false, error: (data.error && data.error.message) || 'SIGNIN_FAILED' };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
+  async function firebaseSendEmailVerification() {
+    try {
+      const idToken = (typeof window !== 'undefined' && window.JNVG_FIREBASE_ID_TOKEN) ||
+        (typeof localStorage !== 'undefined' && localStorage.getItem('JNVG_FIREBASE_ID_TOKEN')) || '';
+      if (!idToken) return false;
+      const res = await fetch(`${FIREBASE_AUTH_BASE}/accounts:sendOobCode?key=${FIREBASE_WEB_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken })
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function firebaseSendPasswordReset(email) {
+    try {
+      const res = await fetch(`${FIREBASE_AUTH_BASE}/accounts:sendOobCode?key=${FIREBASE_WEB_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function firebaseRefreshIdToken() {
+    try {
+      const refreshToken = typeof localStorage !== 'undefined' ? localStorage.getItem('JNVG_FIREBASE_REFRESH_TOKEN') : '';
+      if (!refreshToken) return false;
+      const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_WEB_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`
+      });
+      const data = await res.json();
+      if (res.ok && data.id_token) {
+        saveFirebaseSession({ idToken: data.id_token, refreshToken: data.refresh_token, localId: data.user_id });
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
   }
 
   function maskPhoneForCloud(phone) {
@@ -115,13 +217,22 @@ const AlumniCloudSync = (() => {
   }
 
   async function sendFirebaseRaw(path, method, body) {
-    const authQ = getFirebaseAuthQuery();
-    const sep = authQ ? `?${authQ}` : '';
-    const res = await fetch(`${FIREBASE_DB_URL}/${path}.json${sep}`, {
+    let authQ = getFirebaseAuthQuery();
+    let sep = authQ ? `?${authQ}` : '';
+    let res = await fetch(`${FIREBASE_DB_URL}/${path}.json${sep}`, {
       method: method || 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: body
     });
+    if (res.status === 401 && await firebaseRefreshIdToken()) {
+      authQ = getFirebaseAuthQuery();
+      sep = authQ ? `?${authQ}` : '';
+      res = await fetch(`${FIREBASE_DB_URL}/${path}.json${sep}`, {
+        method: method || 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      });
+    }
     return res.ok;
   }
 
@@ -177,9 +288,14 @@ const AlumniCloudSync = (() => {
 
   async function fbRead(path) {
     try {
-      const authQ = getFirebaseAuthQuery();
-      const qs = authQ ? `?${authQ}&t=${Date.now()}` : `?t=${Date.now()}`;
-      const res = await fetch(`${FIREBASE_DB_URL}/${path}.json${qs}`);
+      let authQ = getFirebaseAuthQuery();
+      let qs = authQ ? `?${authQ}&t=${Date.now()}` : `?t=${Date.now()}`;
+      let res = await fetch(`${FIREBASE_DB_URL}/${path}.json${qs}`);
+      if (res.status === 401 && await firebaseRefreshIdToken()) {
+        authQ = getFirebaseAuthQuery();
+        qs = authQ ? `?${authQ}&t=${Date.now()}` : `?t=${Date.now()}`;
+        res = await fetch(`${FIREBASE_DB_URL}/${path}.json${qs}`);
+      }
       if (!res.ok) return null;
       return await res.json();
     } catch (err) {
@@ -1081,6 +1197,11 @@ const AlumniCloudSync = (() => {
     sendChatMessage,
     syncChatMessages,
     startChatStream,
+    firebaseSignUp,
+    firebaseSignIn,
+    firebaseSendEmailVerification,
+    firebaseSendPasswordReset,
+    firebaseRefreshIdToken,
     publish: async (eventType, payload) => {
       if (eventType === 'AUDIT_LOG_CREATED') {
         const fbPromise = fbWrite(`audit_logs/${fbKey(payload.id)}`, { type: 'AUDIT_LOG_CREATED', payload, updatedAt: Date.now() }, 'PUT');

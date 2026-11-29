@@ -689,7 +689,7 @@
     }
 
     // --- Normal Alumni Login ---
-    function handleFormLogin(e) {
+    async function handleFormLogin(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
       const pass = document.getElementById('loginPassword').value;
@@ -697,12 +697,18 @@
 
       const res = loginUser(email, pass, remember);
       if (res.success) {
+        if (window.AlumniCloudSync && res.user && res.user.email && res.user.email.includes('@')) {
+          try {
+            const fbRes = await window.AlumniCloudSync.firebaseSignIn(res.user.email, pass);
+            if (!fbRes.success && fbRes.error === 'EMAIL_NOT_FOUND') {
+              await window.AlumniCloudSync.firebaseSignUp(res.user.email, pass);
+            }
+          } catch (err) {}
+        }
         if (res.pendingApproval || (res.user && res.user.status === 'pending')) {
-          showAlert(`⏳ Welcome, <strong>${res.user.name}</strong>! Your account is awaiting Alumni Verification. Entering portal in Read-Only mode...`, true);
-          setTimeout(() => { window.location.href = 'index.html'; }, 800);
+          showAlert(`⏳ Welcome, <strong>${res.user.name}</strong>! Your account is awaiting Alumni Verification.`, false);
           return;
         }
-        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
         showAlert("✓ Alumni Login successful! Redirecting to your dashboard...", true);
         setTimeout(() => {
           if (res.user && res.user.role === 'teacher') {
@@ -710,24 +716,31 @@
           } else {
             window.location.href = 'index.html';
           }
-        }, 500);
+        }, 400);
       } else {
         showAlert(res.message, false);
       }
     }
 
-    function handleTeacherFormLogin(e) {
+    async function handleTeacherFormLogin(e) {
       e.preventDefault();
       const email = document.getElementById('teacherLoginEmail').value.trim();
       const pass = document.getElementById('teacherLoginPassword').value;
 
       const res = loginUser(email, pass, true);
       if (res.success) {
-        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+        if (window.AlumniCloudSync && res.user && res.user.email && res.user.email.includes('@')) {
+          try {
+            const fbRes = await window.AlumniCloudSync.firebaseSignIn(res.user.email, pass);
+            if (!fbRes.success && fbRes.error === 'EMAIL_NOT_FOUND') {
+              await window.AlumniCloudSync.firebaseSignUp(res.user.email, pass);
+            }
+          } catch (err) {}
+        }
         showAlert(`✓ सादर प्रणाम! Welcome, Revered <strong>${res.user.name}</strong> (${res.user.roleTitle || 'Faculty'}). Redirecting to Teachers page...`, true);
         setTimeout(() => {
           window.location.href = 'index.html#teachers';
-        }, 500);
+        }, 400);
       } else {
         showAlert(res.message, false);
       }
