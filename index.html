@@ -2274,19 +2274,16 @@
         <div class="flex items-center justify-between text-[11px]">
           <span class="font-bold text-emerald-950 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-            📲 WhatsApp & Email 2FA Ready
+            ✉️ Email 2FA Verification Ready
           </span>
           <span class="text-[10px] text-slate-500 font-mono" id="indexOtpTimer">Valid for 10:00</span>
         </div>
         <p class="text-[11px] text-slate-700 leading-relaxed">
-          Choose your instant delivery channel to receive your 6-digit verification code:
+          Click below to receive your 6-digit verification code via Email:
         </p>
 
-        <!-- Direct Instant Dispatch Channels: WhatsApp OR Email -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="openIndexWhatsAppOtp()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
-            <span>💬 Send via WhatsApp</span>
-          </button>
+        <!-- Direct Email Dispatch Channel Only -->
+        <div class="pt-1">
           <button type="button" onclick="openIndexEmailOtp()" class="w-full py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
             <span>✉️ Send via Email</span>
           </button>
@@ -2295,11 +2292,11 @@
         <!-- Confidential 2FA Verification Notice -->
         <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs space-y-1.5 shadow-inner">
           <div class="flex items-center justify-between text-[10px] text-slate-500">
-            <span class="font-semibold text-slate-700">🔒 Confidential Handset 2FA</span>
-            <span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Delivered via WhatsApp / Email</span>
+            <span class="font-semibold text-slate-700">🔒 Confidential Email 2FA</span>
+            <span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Delivered via Email</span>
           </div>
           <p class="text-[11px] text-slate-600 leading-relaxed">
-            Your 6-digit verification code is delivered directly to your <strong>WhatsApp</strong> or <strong>Email</strong>. It is never displayed on screen.
+            Your 6-digit verification code is delivered directly to your registered <strong>Email</strong>. It is never displayed on screen.
           </p>
         </div>
       </div>
@@ -2658,7 +2655,7 @@
             <input type="email" id="tchEmail" placeholder="e.g. teacher.name@email.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
           </div>
           <div>
-            <label class="block text-slate-300 mb-1 font-semibold">Account Password (Optional, default: password123)</label>
+            <label class="block text-slate-300 mb-1 font-semibold">Account Password (Min 6 characters)</label>
             <input type="password" id="tchPassword" placeholder="Set password for teacher login" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
           </div>
         </div>
@@ -3268,7 +3265,7 @@
         <div>
           <label class="block text-slate-300 font-semibold mb-1">Current Password (वर्तमान पासवर्ड) *</label>
           <div class="relative">
-            <input type="password" id="cpCurrentPassword" required placeholder="Enter current password or password123" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white pr-10 focus:border-amber-400 focus:outline-none">
+            <input type="password" id="cpCurrentPassword" required placeholder="Enter your current password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white pr-10 focus:border-amber-400 focus:outline-none">
             <button type="button" onclick="togglePasswordVisibility('cpCurrentPassword')" class="absolute right-3 top-2.5 text-slate-400 hover:text-white">👁️</button>
           </div>
         </div>

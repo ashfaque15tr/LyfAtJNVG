@@ -445,7 +445,7 @@ const updatedCfg = getSmsGatewayConfig();
 assert(updatedCfg.apiKey === 'TEST_KEY_123' && updatedCfg.provider === 'twofactor', 'SMS Gateway configuration persisted to storage');
 
 // 5. Index & Login OTP Modal Live Preview & Auto-fill elements
-assert(indexHtml.includes('indexOtpModal') && indexHtml.includes('openIndexWhatsAppOtp'), 'index.html contains 2FA indexOtpModal with WhatsApp dispatch');
+assert(indexHtml.includes('indexOtpModal') && indexHtml.includes('openIndexEmailOtp'), 'index.html contains 2FA indexOtpModal with Email-only dispatch');
 assert(loginHtml.includes('openWhatsAppSmsOtp') && loginHtml.includes('openDeviceSmsOtp'), 'login.html enforces secure handset 2FA dispatch via WhatsApp & SMS');
 
 // ----------------------------------------------------
@@ -1289,7 +1289,7 @@ assert(mobIndexContent.includes('id="changePasswordModal"'), 'mobile_app/index.h
 // Form input types allow mobile numbers
 assert(loginContent.includes('id="loginEmail"') && loginContent.includes('type="text" id="loginEmail"'), 'login.html alumni login allows phone numbers (type="text")');
 assert(loginContent.includes('id="teacherLoginEmail"') && loginContent.includes('type="text" id="teacherLoginEmail"'), 'login.html teacher login allows phone numbers (type="text")');
-assert(loginContent.includes('Default password for Gurujan accounts is'), 'login.html contains Gurujan password guidance tip');
+assert(!loginContent.includes('Default password for Gurujan accounts is') && !loginContent.includes('Default password for verified accounts is'), 'login.html has zero default password hints');
 
 
 // =========================================================================
@@ -1442,11 +1442,11 @@ assert(freshMobIndex.includes('grid-cols-4 gap-1.5 sm:gap-2'), 'mobile_app/index
 assert(freshAppJs.includes('feed-card') && freshAppJs.includes('max-w-full overflow-hidden'), 'Feed cards enforce max-w-full overflow containment');
 assert(freshAppJs.includes('dir-card') && freshAppJs.includes('max-w-full overflow-hidden'), 'Directory cards enforce max-w-full overflow containment');
 
-// 5. Version Code & Name Increment for Google Play Store (Release 10 / 1.0.8)
+// 5. Version Code & Name Increment for Google Play Store (Release 11 / 1.0.9)
 const rootGradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
 const mobGradle = fs.readFileSync(path.join(rootDir, 'mobile_app', 'android', 'app', 'build.gradle'), 'utf8');
-assert(rootGradle.includes('versionCode 10') && rootGradle.includes('versionName "1.0.8"'), 'android/app/build.gradle configured with versionCode 10 (v1.0.8)');
-assert(mobGradle.includes('versionCode 10') && mobGradle.includes('versionName "1.0.8"'), 'mobile_app/android/app/build.gradle configured with versionCode 10 (v1.0.8)');
+assert(rootGradle.includes('versionCode 11') && rootGradle.includes('versionName "1.0.9"'), 'android/app/build.gradle configured with versionCode 11 (v1.0.9)');
+assert(mobGradle.includes('versionCode 11') && mobGradle.includes('versionName "1.0.9"'), 'mobile_app/android/app/build.gradle configured with versionCode 11 (v1.0.9)');
 
 // ----------------------------------------------------
 // TEST SUITE 29: UNIVERSAL ACTIVITY SYNC & MIDNIGHT COUNTDOWN
@@ -1481,6 +1481,9 @@ assert(!freshCloudSyncJs.includes('publishEvent(topic, \'NEW_CHAT_MESSAGE\''), '
 assert(freshCloudSyncJs.includes('BG_POLL_MS = 180000') && freshCloudSyncJs.includes('SYNC_COOLDOWN_MS = 90000'), 'CloudSync uses 3-minute poll + 90s tab cooldown for fast site performance');
 assert(freshRootIndex.includes('assets/images/campus-main-hq.jpg') && freshMobIndex.includes('assets/images/campus-main-hq.jpg'), 'Home page uses new high-quality JNVG campus photo');
 assert(fs.existsSync(path.join(rootDir, 'assets', 'images', 'campus-main-hq.jpg')), 'assets/images/campus-main-hq.jpg asset exists');
+assert(freshAppJs.includes('getAuditLogs().slice(0, 10)') && !freshAppJs.includes('getAuditLogs().slice(0, 50)'), 'Audit log showcase limited to latest 10 entries');
+assert(freshAppJs.includes('isLsyApprover') && freshAppJs.includes('teacher.laxmisln777@gmail.com'), 'Sh. L. S. Yadav authorized as Teacher registration approver');
+assert(!loginContent.includes('Send via WhatsApp') && !freshRootIndex.includes('Send via WhatsApp'), '2FA dispatch UI uses Email only (no WhatsApp 2FA button)');
 
 console.log('\n====================================================');
 console.log(`TEST RESULTS: ${passedTests} / ${totalTests} ASSERTIONS PASSED`);

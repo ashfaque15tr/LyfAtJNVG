@@ -475,7 +475,7 @@ const AlumniCloudSync = (() => {
         id: u.id || `usr-reg-${Date.now()}`,
         email: cleanEmail,
         phone: u.phone,
-        password: u.password || "password123",
+        requiresPasswordSetup: true,
         name: u.name.trim(),
         batch: uBatch,
         house: u.house || 'Aravali',

@@ -141,7 +141,7 @@
               <span class="text-emerald-400 text-sm flex-shrink-0">💬</span>
               <div>
                 <strong class="text-white block text-xs" style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;">Free Dual-Channel 2FA Security</strong>
-                <span class="text-[10px] block" style="color: #cbd5e1 !important; -webkit-text-fill-color: #cbd5e1 !important;">Encrypted 6-digit verification code delivered directly via WhatsApp or Email</span>
+                <span class="text-[10px] block" style="color: #cbd5e1 !important; -webkit-text-fill-color: #cbd5e1 !important;">Encrypted 6-digit verification code delivered directly via Email</span>
               </div>
             </div>
             <div class="flex items-center gap-2.5 pt-2 border-t border-slate-800/60">
@@ -194,8 +194,8 @@
                   Forgot password?
                 </button>
               </div>
-              <input type="password" id="loginPassword" required placeholder="Enter password or default: password123" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
-              <p class="text-[11px] text-slate-500 mt-1">💡 Default password for verified accounts is <code class="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-mono font-bold">password123</code> (spaces & capitals accepted automatically).</p>
+              <input type="password" id="loginPassword" required placeholder="Enter your private password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
+              <p class="text-[11px] text-slate-500 mt-1">🔐 First time logging in? Click <strong>Forgot password / Email 2FA</strong> above to set your private password.</p>
             </div>
 
             <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
@@ -242,8 +242,8 @@
                 <label class="block text-xs font-semibold text-slate-700">Password *</label>
                 <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] text-amber-600 hover:underline font-medium">Forgot password?</button>
               </div>
-              <input type="password" id="teacherLoginPassword" required placeholder="Enter password or default: password123" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
-              <p class="text-[11px] text-slate-500 mt-1">💡 Default password for Gurujan accounts is <code class="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-mono font-bold">password123</code> (spaces & capitals accepted automatically).</p>
+              <input type="password" id="teacherLoginPassword" required placeholder="Enter your private password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
+              <p class="text-[11px] text-slate-500 mt-1">🔐 Revered Gurujans: Use your private password or click <strong>Forgot password / Email 2FA</strong> to set one securely.</p>
             </div>
 
             <div class="pt-2">
@@ -277,7 +277,7 @@
             <div id="regNoticeBox" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] leading-relaxed flex items-start gap-2">
               <span class="text-base">🛡️</span>
               <div>
-                <strong>Two-Factor Authentication (2FA SMS):</strong> Registration generates an encrypted 6-digit OTP dispatched directly to your mobile phone via SMS / WhatsApp network.
+                <strong>Two-Factor Authentication (2FA Email):</strong> Registration generates a 6-digit verification code dispatched directly to your registered email address (enabled for both Alumni and Gurujans).
               </div>
             </div>
 
@@ -369,7 +369,7 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-slate-700 font-semibold mb-1">Mobile / WhatsApp Number (For 2FA SMS) *</label>
+                <label class="block text-slate-700 font-semibold mb-1">Mobile Number *</label>
                 <input type="tel" id="regPhone" required placeholder="10-digit mobile number" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white font-mono">
               </div>
               <div>
@@ -424,7 +424,7 @@
             <div class="pt-2">
               <button type="submit" id="btnSubmitRegister" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2" style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                <span id="regSubmitBtnText" style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;">Proceed to 2FA SMS Verification</span>
+                <span id="regSubmitBtnText" style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;">Proceed to Email 2FA Verification</span>
               </button>
             </div>
 
@@ -471,17 +471,17 @@
       <!-- STEP 1: Enter Registered Email or Phone -->
       <div id="forgotStep1" class="space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Enter your registered alumni email address or phone number. We will send a 2FA SMS OTP code to your phone to securely authenticate your password reset.
+          Enter your registered alumni or faculty email address. We will send a 2FA OTP code to your email to securely authenticate your password reset.
         </p>
 
         <form onsubmit="handleForgotStep1(event)" class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email or Mobile Number *</label>
-            <input type="text" id="forgotIdentifier" required placeholder="e.g. member@jnvgfamily.in or 9876543210" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email Address *</label>
+            <input type="text" id="forgotIdentifier" required placeholder="e.g. member@jnvgfamily.in" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
           </div>
 
           <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
-            <span>Send 2FA Reset SMS OTP</span>
+            <span>Send 2FA Reset Email OTP</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
           </button>
         </form>
@@ -493,19 +493,16 @@
           <div class="flex items-center justify-between text-[11px]">
             <span class="font-bold text-emerald-950 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-              📲 2FA Code Ready for Dispatch
+              ✉️ Email 2FA Code Ready for Dispatch
             </span>
             <span class="text-[10px] text-slate-500 font-mono" id="forgotTimer">Valid for 10:00</span>
           </div>
           <p class="text-[11px] text-slate-700">
-            Choose your preferred delivery channel to receive your 6-digit password reset code:
+            Click below to receive your 6-digit password reset code via Email:
           </p>
 
-          <!-- Direct Instant Channels: WhatsApp OR Email -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <button type="button" onclick="openWhatsAppForgotOtp()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
-              <span>💬 Send via WhatsApp</span>
-            </button>
+          <!-- Direct Email Channel Only -->
+          <div class="pt-1">
             <button type="button" onclick="openEmailForgotOtp()" class="w-full py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
               <span>✉️ Send via Email</span>
             </button>
@@ -515,10 +512,10 @@
           <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs space-y-1.5 shadow-inner">
             <div class="flex items-center justify-between text-[10px] text-slate-500">
               <span class="font-semibold text-slate-700">🔒 Confidential Verification</span>
-              <span id="forgotGatewayStatusNotice" class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Delivered via WhatsApp / Email</span>
+              <span id="forgotGatewayStatusNotice" class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Delivered via Email</span>
             </div>
             <p class="text-[11px] text-slate-600">
-              Your 6-digit password reset OTP is delivered directly to your <strong>WhatsApp</strong> or <strong>Email</strong>.
+              Your 6-digit password reset OTP is delivered directly to your registered <strong>Email</strong>.
             </p>
           </div>
         </div>
@@ -760,7 +757,7 @@
         teacherBtn.className = "flex-1 py-2 rounded-xl bg-amber-500/20 text-amber-800 border border-amber-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5";
         alumniBtn.className = "flex-1 py-2 rounded-xl bg-transparent text-slate-500 hover:text-slate-800 text-xs font-normal transition flex items-center justify-center gap-1.5";
         noticeBox.className = "p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed flex items-start gap-2";
-        noticeBox.innerHTML = '<span class="text-base">🪔</span><div><strong>आदरणीय गुरुजन / Revered Faculty Registration:</strong> Teachers and faculty members receive institutional reverence badges, campus posting privileges, and blessing rights. An encrypted 2FA SMS OTP will be dispatched to verify your mobile number.</div>';
+        noticeBox.innerHTML = '<span class="text-base">🪔</span><div><strong>आदरणीय गुरुजन / Revered Faculty Registration:</strong> Teachers and faculty members receive institutional reverence badges, campus posting privileges, and blessing rights. Email 2FA verification is required (approved by Sh. L. S. Yadav or Super Admin).</div>';
         nameLabel.textContent = "Teacher / Faculty Full Name *";
         nameInput.placeholder = "e.g. Dr. S. K. Chaudhary / Sh. L. S. Yadav";
         batchLabel.textContent = "Joining / Service Year at JNV *";
@@ -778,7 +775,7 @@
         alumniBtn.className = "flex-1 py-2 rounded-xl bg-emerald-500/20 text-emerald-800 border border-emerald-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5";
         teacherBtn.className = "flex-1 py-2 rounded-xl bg-transparent text-slate-500 hover:text-slate-800 text-xs font-normal transition flex items-center justify-center gap-1.5";
         noticeBox.className = "p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] leading-relaxed flex items-start gap-2";
-        noticeBox.innerHTML = '<span class="text-base">🛡️</span><div><strong>Two-Factor Authentication (2FA SMS):</strong> Registration generates an encrypted 6-digit OTP dispatched directly to your mobile phone via SMS / WhatsApp network.</div>';
+        noticeBox.innerHTML = '<span class="text-base">🛡️</span><div><strong>Two-Factor Authentication (2FA Email):</strong> Registration generates a 6-digit verification code dispatched directly to your registered email address (enabled for both Alumni and Gurujans).</div>';
         nameLabel.textContent = "Full Name *";
         nameInput.placeholder = "e.g. Anand Kumar Maurya";
         batchLabel.textContent = "Passout Batch Year *";
@@ -788,7 +785,7 @@
         profLabel.textContent = "Profession / Role *";
         profInput.placeholder = "e.g. Executive Civil Engineer";
         domainLabel.textContent = "Domain / Field *";
-        submitBtnText.textContent = "Proceed to 2FA SMS Verification";
+        submitBtnText.textContent = "Proceed to Email 2FA Verification";
         if (guruGroup) guruGroup.classList.add('hidden');
         if (claimedTchEl) claimedTchEl.value = '';
       }
@@ -923,16 +920,27 @@
       }
     }
 
-    function openEmailForgotOtp() {
+    async function openEmailForgotOtp() {
       const email = pendingForgotEmail || pendingForgotIdentifier;
-      const code = pendingForgotOtp;
-      if (email && email.includes('@') && code) {
-        const subject = encodeURIComponent('JNVGFamily Password Reset Code: ' + code);
-        const body = encodeURIComponent('Dear Navodayan,\n\nYour 6-digit Password Reset Code for JNVGFamily is:\n\n' + code + '\n\nValid for 10 minutes. Please enter this code on screen to set your new password.\n\nWarm regards,\nJNV Gauriganj Alumni Association');
-        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
-      } else {
-        openWhatsAppForgotOtp();
+      if (!email || !email.includes('@')) {
+        alert('⚠️ Please enter a valid registered email address to receive your verification email.');
+        return;
       }
+      const fbApiKey = (window.JNVG_FIREBASE_WEB_API_KEY || '').trim();
+      if (fbApiKey) {
+        try {
+          const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(fbApiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+          });
+          if (res.ok) {
+            alert(`✉️ Password reset & verification email sent to ${email}! Please check your Inbox / Spam folder.`);
+            return;
+          }
+        } catch (e) {}
+      }
+      alert(`✉️ Email 2FA verification requires Firebase Email Authentication API key to be configured by the Admin. Please contact the Super Admin.`);
     }
 
     function openDeviceForgotOtp() {

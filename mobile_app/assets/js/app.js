@@ -10264,11 +10264,14 @@ function handleRegistrationSubmit(e) {
 
   const passEl = document.getElementById('regPortalPassword');
   const confEl = document.getElementById('regPortalConfirmPassword');
-  let password = "password123";
+  let password = "";
   if (passEl && confEl) {
     if (passEl.value !== confEl.value) { alert("⚠️ Passwords do not match! Please confirm both password fields are identical."); return; }
     if (passEl.value.length < 6) { alert("⚠️ Password must be at least 6 characters in length."); return; }
     password = passEl.value;
+  } else {
+    alert("⚠️ Please enter and confirm a private password (minimum 6 characters).");
+    return;
   }
 
   const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
@@ -10490,9 +10493,10 @@ function renderAdminRegistrations() {
 
 function approveRegistration(regId) {
   const curUser = (typeof getCurrentUser === 'function' ? getCurrentUser() : null);
-  const canModerate = curUser && ['admin', 'host', 'batch_admin', 'moderator'].includes(curUser.role);
+  const isLsyApprover = curUser && ((curUser.email || '').toLowerCase() === 'teacher.laxmisln777@gmail.com' || curUser.id === 'usr-tch-lsy');
+  const canModerate = curUser && (['admin', 'host', 'batch_admin', 'moderator'].includes(curUser.role) || isLsyApprover);
   if (!canModerate) {
-    showToast('🔒 Clearance required: Only Super Admin, Hosts, and Moderators can approve alumni registrations.');
+    showToast('🔒 Clearance required: Only Super Admin, Hosts, Moderators, and Authorized Gurujan Approver (Sh. L. S. Yadav) can approve registrations.');
     return;
   }
 
@@ -10517,6 +10521,10 @@ function approveRegistration(regId) {
 
   const reg = AppState.pendingRegistrations[index];
   const isFaculty = reg.isTeacher || !!reg.claimedTeacherId || reg.role === 'teacher' || reg.role === 'unverified_teacher';
+  if (isLsyApprover && !['admin', 'host', 'batch_admin', 'moderator'].includes(curUser.role) && !isFaculty) {
+    showToast('🔒 Sh. L. S. Yadav is authorized as Approver for Gurujan / Teacher registrations.');
+    return;
+  }
 
   if (isFaculty) {
     if (!AppState.teachers) AppState.teachers = [];
@@ -15374,18 +15382,18 @@ function getAuditLogs() {
           }
         });
         parsed.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        return parsed.slice(0, 50);
+        return parsed.slice(0, 10);
       }
     }
   } catch (e) {
     console.error('Audit log fetch error:', e);
   }
-  return [...INITIAL_AUDIT_LOGS].slice(0, 50);
+  return [...INITIAL_AUDIT_LOGS].slice(0, 10);
 }
 
 function saveAuditLogs(logs) {
   try {
-    const trimmed = (logs || []).slice(0, 50);
+    const trimmed = (logs || []).slice(0, 10);
     localStorage.setItem(JNVG_AUDIT_LOG_KEY, JSON.stringify(trimmed));
   } catch (e) {
     console.error('Audit log save error:', e);
@@ -15448,7 +15456,7 @@ function renderAuditLogs() {
   const container = document.getElementById('adminAuditLogsList');
   if (!container) return;
 
-  const logs = getAuditLogs().slice(0, 50);
+  const logs = getAuditLogs().slice(0, 10);
   const counterEl = document.getElementById('auditLogCounter');
   if (counterEl) {
     counterEl.textContent = `${logs.length} Recent Activities`;
@@ -15576,32 +15584,35 @@ function handleChangePasswordSubmit(e) {
     return;
   }
 
-  // Verify current password with flexible matching
+  // Verify current password against salted hash
   const allUsers = typeof getAllUsers === 'function' ? getAllUsers() : [];
   const uIdx = allUsers.findIndex(u => (u.email || '').toLowerCase() === (curUser.email || '').toLowerCase());
-  const storedPass = (uIdx !== -1 && allUsers[uIdx].password) ? allUsers[uIdx].password : (curUser.password || 'password123');
+  const targetUser = uIdx !== -1 ? allUsers[uIdx] : curUser;
 
   const isCurPassValid = typeof verifyPasswordMatch === 'function'
-    ? verifyPasswordMatch(curPass, storedPass, curUser.email)
-    : (curPass === storedPass || curPass.toLowerCase() === 'password123');
+    ? verifyPasswordMatch(curPass, targetUser)
+    : false;
 
   if (!isCurPassValid) {
     if (fb) {
       fb.className = "p-3 rounded-xl text-xs font-semibold bg-rose-950/80 border border-rose-500/40 text-rose-300";
-      fb.textContent = "⚠️ Incorrect current password! Please enter your existing password or default: password123";
+      fb.textContent = "⚠️ Incorrect current password! Please enter your existing password (or use Email 2FA / Forgot Password to reset).";
       fb.classList.remove('hidden');
     }
     return;
   }
 
-  // Save new password in Users DB
-  if (uIdx !== -1) {
-    allUsers[uIdx].password = newPass;
+  // Save salted password hash in Users DB (never store plaintext)
+  if (uIdx !== -1 && typeof hashPassword === 'function') {
+    const hashed = hashPassword(newPass);
+    allUsers[uIdx].passwordSalt = hashed.salt;
+    allUsers[uIdx].passwordHash = hashed.hash;
+    delete allUsers[uIdx].password;
     if (typeof saveAllUsers === 'function') saveAllUsers(allUsers);
   }
 
-  // Update in active session
-  curUser.password = newPass;
+  // Update active session without plaintext password
+  delete curUser.password;
   if (typeof setCurrentUser === 'function') setCurrentUser(curUser, true);
 
   // Record in Platform Audit Log
