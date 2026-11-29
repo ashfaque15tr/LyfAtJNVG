@@ -86,7 +86,7 @@
         <div>
           <div class="flex items-center gap-2 mb-3">
             <span class="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider">Verified Alumni Access</span>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">2FA WhatsApp / Email Protected</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">2FA Email Protected</span>
           </div>
           
           <h2 class="text-2xl sm:text-3xl font-cinzel font-bold text-white tracking-tight leading-tight" style="color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75) !important;">
@@ -172,7 +172,7 @@
             </button>
             <button type="button" id="tabBtnRegister" onclick="switchAuthTab('register')" class="text-sm font-medium text-slate-500 hover:text-slate-800 pb-2 transition flex items-center gap-2 flex-shrink-0">
               <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-              <span>📝 Register (2FA WhatsApp/Email)</span>
+              <span>📝 Register (Email 2FA)</span>
             </button>
           </div>
 
@@ -203,7 +203,7 @@
                 <input type="checkbox" id="loginRemember" checked class="rounded border-slate-300 text-amber-600 focus:ring-0">
                 <span>Remember me on this device</span>
               </label>
-              <span class="text-[11px] text-emerald-600 font-semibold">🛡️ 2FA WhatsApp / Email Protected</span>
+              <span class="text-[11px] text-emerald-600 font-semibold">🛡️ 2FA Email Protected</span>
             </div>
 
             <div class="pt-2">
@@ -907,16 +907,24 @@
       }
     }
 
-    function openEmailOtp() {
+    async function openEmailOtp() {
       const email = (pendingRegData && pendingRegData.email) || (document.getElementById('regEmail') ? document.getElementById('regEmail').value.trim() : '');
-      const code = pendingRegOtp;
-      if (email && code) {
-        const subject = encodeURIComponent('JNVGFamily 2FA Security Code: ' + code);
-        const body = encodeURIComponent('Dear Navodayan,\n\nYour 6-digit Two-Factor Verification Code (2FA) for JNVGFamily (JNV Gauriganj Alumni Platform) is:\n\n' + code + '\n\nValid for 10 minutes. Please enter this code on the verification screen to proceed.\n\nWarm regards,\nJNV Gauriganj Alumni Association');
-        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
-      } else {
+      const pass = (pendingRegData && pendingRegData.password) || '';
+      if (!email || !email.includes('@')) {
         alert('Please specify your registered email address.');
+        return;
       }
+      if (window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignUp === 'function' && pass) {
+        try {
+          const sRes = await window.AlumniCloudSync.firebaseSignUp(email, pass);
+          if (sRes.success || sRes.error === 'EMAIL_EXISTS') {
+            await window.AlumniCloudSync.firebaseSendEmailVerification();
+            alert(`✉️ Verification email sent to ${email}! Please check your Inbox / Spam folder.`);
+            return;
+          }
+        } catch (e) {}
+      }
+      alert(`✉️ Please verify your email ${email} to complete registration.`);
     }
 
     function openDeviceSmsOtp() {
@@ -934,12 +942,13 @@
     }
 
     async function openEmailForgotOtp() {
-      const email = pendingForgotEmail || pendingForgotIdentifier;
+      const email = (typeof pendingForgotEmail !== 'undefined' && pendingForgotEmail) || pendingForgotIdentifier;
       if (!email || !email.includes('@')) {
-        alert('⚠️ Please enter a valid registered email address to receive your verification email.');
+        alert('⚠️ Please enter a valid registered email address to receive your password reset email.');
         return;
       }
       const fbApiKey = (window.JNVG_FIREBASE_WEB_API_KEY || '').trim();
+      const noticeEl = document.getElementById('forgotGatewayStatusNotice');
       if (fbApiKey) {
         try {
           const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(fbApiKey)}`, {
@@ -947,13 +956,20 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
           });
+          const data = await res.json();
           if (res.ok) {
-            alert(`✉️ Password reset & verification email sent to ${email}! Please check your Inbox / Spam folder.`);
+            if (noticeEl) noticeEl.textContent = 'Sent via Firebase Email';
+            alert(`✉️ Password reset email sent to ${email}! Please check your Inbox / Spam folder and click the link to reset your password.`);
+            return;
+          }
+          if (data.error && data.error.message === 'EMAIL_NOT_FOUND') {
+            if (noticeEl) noticeEl.textContent = 'Account Needs Activation';
+            alert(`⚠️ ${email} is not yet activated in Firebase Auth. Please register once via "Register (Email 2FA)" to activate your account and receive verification emails.`);
             return;
           }
         } catch (e) {}
       }
-      alert(`✉️ Email 2FA verification requires Firebase Email Authentication API key to be configured by the Admin. Please contact the Super Admin.`);
+      alert(`✉️ Unable to dispatch email right now. Please try again in a moment.`);
     }
 
     function openDeviceForgotOtp() {
@@ -1144,13 +1160,9 @@
       pendingForgotOtp = res.otp;
       pendingForgotPhone = res.user.phone || identifier;
 
-      // Dispatch Mobile SMS OTP
-      const smsDispatch = sendMobileSmsOtp(pendingForgotPhone, res.otp, 'password_reset');
-      window._lastForgotSmsDispatch = smsDispatch;
-
-      // Auto-trigger WhatsApp dispatch if available
-      if (smsDispatch && smsDispatch.waUrl) {
-        // auto-open removed
+      // Auto-dispatch Firebase Password Reset Email
+      if (pendingForgotIdentifier && pendingForgotIdentifier.includes('@')) {
+        openEmailForgotOtp();
       }
 
       // Move to step 2
