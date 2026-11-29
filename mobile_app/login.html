@@ -468,90 +468,57 @@
 
       <div id="forgotFeedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
 
-      <!-- STEP 1: Enter Registered Email or Phone -->
+      <!-- STEP 1: Enter Registered Email -->
       <div id="forgotStep1" class="space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Enter your registered alumni or faculty email address. We will send a 2FA OTP code to your email to securely authenticate your password reset.
+          Enter your registered alumni or faculty email address. We will send a secure Firebase Password Reset link to your email.
         </p>
 
         <form onsubmit="handleForgotStep1(event)" class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email Address *</label>
-            <input type="text" id="forgotIdentifier" required placeholder="e.g. member@jnvgfamily.in" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
+            <input type="email" id="forgotIdentifier" required placeholder="e.g. member@jnvgfamily.in" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white transition">
           </div>
 
           <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
-            <span>Send 2FA Reset Email OTP</span>
+            <span>Send Password Reset Link</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
           </button>
         </form>
       </div>
 
-      <!-- STEP 2: Verify OTP + Set New Password + Reconfirm Password -->
+      <!-- STEP 2: Check Email & Click Reset Link -->
       <div id="forgotStep2" class="hidden space-y-4">
-        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-300 space-y-3">
+        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-300 space-y-3">
           <div class="flex items-center justify-between text-[11px]">
             <span class="font-bold text-emerald-950 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-              ✉️ Email 2FA Code Ready for Dispatch
+              ✉️ Password Reset Link Sent
             </span>
-            <span class="text-[10px] text-slate-500 font-mono" id="forgotTimer">Valid for 10:00</span>
+            <span id="forgotGatewayStatusNotice" class="text-[10px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">Firebase Email</span>
           </div>
-          <p class="text-[11px] text-slate-700">
-            Click below to receive your 6-digit password reset code via Email:
+          <p class="text-xs text-slate-700 leading-relaxed">
+            If <strong id="forgotTargetEmailText" class="text-slate-900">your email</strong> is active in Firebase Authentication, a password reset link has been sent to your Inbox.
           </p>
-
-          <!-- Direct Email Channel Only -->
-          <div class="pt-1">
-            <button type="button" onclick="openEmailForgotOtp()" class="w-full py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
-              <span>✉️ Send via Email</span>
-            </button>
-          </div>
-
-          <!-- Status Notice (Code Kept Confidential) -->
-          <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs space-y-1.5 shadow-inner">
-            <div class="flex items-center justify-between text-[10px] text-slate-500">
-              <span class="font-semibold text-slate-700">🔒 Confidential Verification</span>
-              <span id="forgotGatewayStatusNotice" class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Delivered via Email</span>
-            </div>
-            <p class="text-[11px] text-slate-600">
-              Your 6-digit password reset OTP is delivered directly to your registered <strong>Email</strong>.
-            </p>
-          </div>
+          <ul class="text-[11px] text-slate-600 space-y-1 list-disc pl-4">
+            <li>Check your <strong>Inbox</strong> and <strong>Spam / Promotions</strong> folder.</li>
+            <li>Click the reset link in the email to set your new password, then return here to sign in.</li>
+            <li>Pre-seeded accounts must have logged in at least once since Firebase Auth was enabled for reset emails to be delivered.</li>
+          </ul>
         </div>
 
-        <form onsubmit="handleForgotStep2(event)" class="space-y-3 text-xs">
-          <div>
-            <label class="block text-slate-700 font-semibold mb-1">Enter 6-Digit OTP *</label>
-            <input type="text" id="forgotOtpInput" maxlength="6" pattern="[0-9]{6}" required placeholder="••••••" class="w-full text-center text-xl font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl py-2.5 text-sky-900 focus:outline-none focus:border-sky-500 focus:bg-white">
-          </div>
-
-          <div>
-            <label class="block text-slate-700 font-semibold mb-1">New Password (Min 6 chars) *</label>
-            <input type="password" id="forgotNewPassword" required minlength="6" placeholder="Enter new password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white">
-          </div>
-
-          <div>
-            <label class="block text-slate-700 font-semibold mb-1">Confirm New Password *</label>
-            <input type="password" id="forgotConfirmPassword" required minlength="6" placeholder="Re-enter new password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white" oninput="checkForgotPassMatch()">
-          </div>
-
-          <div id="forgotPassMismatch" class="hidden text-[11px] text-red-600 font-semibold">⚠️ Passwords do not match. Please verify.</div>
-
-          <div class="flex items-center justify-between text-xs pt-1">
-            <button type="button" onclick="backToForgotStep1()" class="text-slate-500 hover:text-slate-800 underline text-[11px]">
-              ← Change Email/Phone
-            </button>
-            <button type="button" onclick="resendForgotOtp()" class="text-slate-500 hover:text-amber-600 text-[11px]">
-              Resend Code
-            </button>
-          </div>
-
-          <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>Reset Password & Save</span>
+        <div class="flex items-center justify-between text-xs pt-1">
+          <button type="button" onclick="backToForgotStep1()" class="text-slate-500 hover:text-slate-800 underline text-[11px]">
+            ← Try Another Email
           </button>
-        </form>
+          <button type="button" onclick="openEmailForgotOtp()" class="text-sky-700 hover:text-sky-800 font-semibold text-[11px]">
+            🔄 Resend Reset Link
+          </button>
+        </div>
+
+        <button type="button" onclick="closeForgotPasswordModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-lg transition">
+          Done — Back to Sign In
+        </button>
       </div>
 
     </div>
@@ -695,7 +662,16 @@
       const pass = document.getElementById('loginPassword').value;
       const remember = document.getElementById('loginRemember').checked;
 
-      const res = loginUser(email, pass, remember);
+      let res = loginUser(email, pass, remember);
+      if (!res.success && !res.pendingApproval && email.includes('@') && window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignIn === 'function') {
+        try {
+          const fbRes = await window.AlumniCloudSync.firebaseSignIn(email, pass);
+          if (fbRes.success && typeof syncUserPasswordAfterFirebaseReset === 'function') {
+            const synced = syncUserPasswordAfterFirebaseReset(email, pass, remember);
+            if (synced.success || synced.pendingApproval) res = synced;
+          }
+        } catch (err) {}
+      }
       if (res.success) {
         if (window.AlumniCloudSync && res.user && res.user.email && res.user.email.includes('@')) {
           try {
@@ -727,7 +703,16 @@
       const email = document.getElementById('teacherLoginEmail').value.trim();
       const pass = document.getElementById('teacherLoginPassword').value;
 
-      const res = loginUser(email, pass, true);
+      let res = loginUser(email, pass, true);
+      if (!res.success && !res.pendingApproval && email.includes('@') && window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignIn === 'function') {
+        try {
+          const fbRes = await window.AlumniCloudSync.firebaseSignIn(email, pass);
+          if (fbRes.success && typeof syncUserPasswordAfterFirebaseReset === 'function') {
+            const synced = syncUserPasswordAfterFirebaseReset(email, pass, true);
+            if (synced.success || synced.pendingApproval) res = synced;
+          }
+        } catch (err) {}
+      }
       if (res.success) {
         if (window.AlumniCloudSync && res.user && res.user.email && res.user.email.includes('@')) {
           try {
@@ -1142,7 +1127,7 @@
       document.getElementById('forgotPasswordModal').classList.add('hidden');
     }
 
-    function handleForgotStep1(e) {
+    async function handleForgotStep1(e) {
       e.preventDefault();
       const identifier = document.getElementById('forgotIdentifier').value.trim();
       const fb = document.getElementById('forgotFeedback');
@@ -1160,25 +1145,17 @@
       pendingForgotOtp = res.otp;
       pendingForgotPhone = res.user.phone || identifier;
 
+      const targetEmailEl = document.getElementById('forgotTargetEmailText');
+      if (targetEmailEl) targetEmailEl.textContent = pendingForgotIdentifier || identifier;
+
       // Auto-dispatch Firebase Password Reset Email
       if (pendingForgotIdentifier && pendingForgotIdentifier.includes('@')) {
-        openEmailForgotOtp();
+        await openEmailForgotOtp();
       }
 
-      // Move to step 2
+      // Move to step 2 (Firebase Reset Link Instructions)
       document.getElementById('forgotStep1').classList.add('hidden');
       document.getElementById('forgotStep2').classList.remove('hidden');
-      
-      const targetPhoneEl = document.getElementById('forgotOtpTargetPhone');
-      if (targetPhoneEl) targetPhoneEl.textContent = smsDispatch.maskedPhone;
-
-      document.getElementById('forgotOtpInput').value = '';
-      document.getElementById('forgotNewPassword').value = '';
-      document.getElementById('forgotConfirmPassword').value = '';
-      document.getElementById('forgotPassMismatch').classList.add('hidden');
-
-      if (forgotOtpCountdownInterval) clearInterval(forgotOtpCountdownInterval);
-      forgotOtpCountdownInterval = startCountdownTimer('forgotTimer', 600);
     }
 
     function backToForgotStep1() {

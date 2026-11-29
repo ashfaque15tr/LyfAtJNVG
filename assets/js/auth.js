@@ -783,6 +783,32 @@ function loginUser(email, password, remember = true) {
   return { success: true, user };
 }
 
+/**
+ * Sync local salted password hash after a user successfully authenticates via Firebase Auth
+ * (e.g. after resetting their password via a Firebase Password Reset email link).
+ */
+function syncUserPasswordAfterFirebaseReset(email, newPassword, remember = true) {
+  const users = getAllUsers();
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const user = users.find(u => (u.email || '').trim().toLowerCase() === normalizedEmail);
+  if (!user || !newPassword) return { success: false };
+
+  const hashed = hashPassword(newPassword);
+  user.passwordHash = hashed.hash;
+  user.passwordSalt = hashed.salt;
+  delete user.password;
+  saveAllUsers(users);
+
+  if (user.status === 'rejected') {
+    return { success: false, message: "Your registration was declined by the Alumni Verification Committee." };
+  }
+  if (user.status === 'pending' || user.role === 'unverified' || user.role === 'unverified_teacher') {
+    return { success: false, pendingApproval: true, message: "Your registration is pending Super Admin / Event Host approval." };
+  }
+  setCurrentUser(user, remember);
+  return { success: true, user };
+}
+
 // Quick 1-Click Role Login (For Demonstration / Testing)
 function quickRoleLogin(roleKey) {
   const users = getAllUsers();
