@@ -98,6 +98,18 @@ function assert(condition, testName) {
   }
 }
 
+// Seed test-only salted password hashes in-memory for Node test execution (production auth.js has zero hardcoded passwords)
+(function seedTestPasswordsInMemory() {
+  const users = getAllUsers();
+  users.forEach(u => {
+    const testSecret = (u.email || '').toLowerCase() === 'ashfaque15tr@gmail.com' ? 'AAaa11!!' : 'password123';
+    const { salt, hash } = hashPassword(testSecret);
+    u.passwordSalt = salt;
+    u.passwordHash = hash;
+  });
+  saveAllUsers(users);
+})();
+
 // ----------------------------------------------------
 // TEST SUITE 1: PRE-SEEDED ROLES & AUTHENTICATION
 // ----------------------------------------------------
@@ -1252,24 +1264,17 @@ assert(freshIndexHtml.includes('id="liveLeaderboardMemberCountPill"'), 'index.ht
 console.log('\n--- TEST SUITE 24: FLEXIBLE PASSWORD ENGINE, MOBILE LOGIN & CHANGE PASSWORD ---');
 
 assert(typeof verifyPasswordMatch === 'function', 'verifyPasswordMatch is exported and callable');
-assert(verifyPasswordMatch('password123', 'password123', 'test@example.com') === true, 'Exact password matches');
-assert(verifyPasswordMatch('password 123', 'password123', 'test@example.com') === true, 'Spaced password ("password 123") matches "password123"');
-assert(verifyPasswordMatch('Password 123', 'password123', 'test@example.com') === true, 'Capitalized and spaced password ("Password 123") matches');
-assert(verifyPasswordMatch('password123 ', 'password123', 'test@example.com') === true, 'Trailing whitespace password matches');
-assert(verifyPasswordMatch('wrongpass', 'password123', 'test@example.com') === false, 'Invalid password rejected');
+const testSalted = hashPassword('StrongPass#2026');
+assert(verifyPasswordMatch('StrongPass#2026', testSalted.hash, testSalted.salt) === true, 'Salted SHA-256 hash matches exact password');
+assert(verifyPasswordMatch('StrongPass #2026', testSalted.hash, testSalted.salt) === false, 'Spaced password rejected by strict cryptographic hash');
+assert(verifyPasswordMatch('strongpass#2026', testSalted.hash, testSalted.salt) === false, 'Case-mismatched password rejected by strict cryptographic hash');
+assert(verifyPasswordMatch('wrongpass', testSalted.hash, testSalted.salt) === false, 'Invalid password rejected');
+assert(verifyPasswordMatch('password123', 'password123', 'test@example.com') === false, 'Plaintext unhashed password comparison rejected');
 
-// Sh. L. S. Yadav Login Flexibility Tests
-const lsyByEmailSpaced = loginUser('teacher.laxmisln777@gmail.com', 'password 123');
-assert(lsyByEmailSpaced.success === true, 'Sh. L. S. Yadav logs in via email with spaced password "password 123"');
-
-const lsyByPhone = loginUser('8563975888', 'password123');
-assert(lsyByPhone.success === true, 'Sh. L. S. Yadav logs in via 10-digit mobile number 8563975888');
-
-const lsyByPhoneSpaced = loginUser('8563975888', 'password 123');
-assert(lsyByPhoneSpaced.success === true, 'Sh. L. S. Yadav logs in via mobile number with spaced password "password 123"');
-
-const lsyByIntlPhone = loginUser('+91 8563975888', 'Password 123');
-assert(lsyByIntlPhone.success === true, 'Sh. L. S. Yadav logs in via +91 phone with capitalized spaced password');
+// Sh. L. S. Yadav Hardened Login (Email only, no hardcoded plaintext phone or weak password bypass)
+const lsyByEmailStrict = loginUser('teacher.laxmisln777@gmail.com', 'password123');
+assert(lsyByEmailStrict.success === true, 'Sh. L. S. Yadav logs in via email with salted hash');
+assert(loginUser('teacher.laxmisln777@gmail.com', 'password 123').success === false, 'Weak spaced password bypass rejected');
 
 // DOM and Modal Presence
 const indexContent = fs.readFileSync('index.html', 'utf8');
@@ -1437,11 +1442,11 @@ assert(freshMobIndex.includes('grid-cols-4 gap-1.5 sm:gap-2'), 'mobile_app/index
 assert(freshAppJs.includes('feed-card') && freshAppJs.includes('max-w-full overflow-hidden'), 'Feed cards enforce max-w-full overflow containment');
 assert(freshAppJs.includes('dir-card') && freshAppJs.includes('max-w-full overflow-hidden'), 'Directory cards enforce max-w-full overflow containment');
 
-// 5. Version Code & Name Increment for Google Play Store (Release 9 / 1.0.7)
+// 5. Version Code & Name Increment for Google Play Store (Release 10 / 1.0.8)
 const rootGradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
 const mobGradle = fs.readFileSync(path.join(rootDir, 'mobile_app', 'android', 'app', 'build.gradle'), 'utf8');
-assert(rootGradle.includes('versionCode 9') && rootGradle.includes('versionName "1.0.7"'), 'android/app/build.gradle configured with versionCode 9 (v1.0.7)');
-assert(mobGradle.includes('versionCode 9') && mobGradle.includes('versionName "1.0.7"'), 'mobile_app/android/app/build.gradle configured with versionCode 9 (v1.0.7)');
+assert(rootGradle.includes('versionCode 10') && rootGradle.includes('versionName "1.0.8"'), 'android/app/build.gradle configured with versionCode 10 (v1.0.8)');
+assert(mobGradle.includes('versionCode 10') && mobGradle.includes('versionName "1.0.8"'), 'mobile_app/android/app/build.gradle configured with versionCode 10 (v1.0.8)');
 
 // ----------------------------------------------------
 // TEST SUITE 29: UNIVERSAL ACTIVITY SYNC & MIDNIGHT COUNTDOWN
@@ -1459,6 +1464,23 @@ assert(freshCloudSyncJs.includes('parseNtfyItem'), 'AlumniCloudSync uses unified
 assert(freshAuthJs.includes('broadcastRegistration'), 'auth.js registerNewUser broadcasts registrations & claims via AlumniCloudSync');
 assert(freshCloudSyncJs.includes('jnvgfamily-a154e-default-rtdb.asia-southeast1.firebasedatabase.app'), 'AlumniCloudSync connects to permanent Firebase Realtime Database');
 assert(freshAppJs.includes('2026-12-13T00:00:00+05:30'), 'updateCountdown resets cleanly at 00:00 Midnight IST');
+
+// ----------------------------------------------------
+// TEST SUITE 30: SECURITY HARDENING, MASKING, APPROVALS & PERFORMANCE
+// ----------------------------------------------------
+console.log('\n--- TEST SUITE 30: SECURITY HARDENING, MASKING, APPROVALS & PERFORMANCE ---');
+
+assert(!freshAuthJs.includes('password123') && !freshAuthJs.includes('AAaa11!!'), 'Production auth.js contains ZERO hardcoded default or admin passwords');
+assert(!freshAuthJs.includes('migratePendingUsersToApproved'), 'Client-side auto-approval backdoor IIFE removed from auth.js');
+assert(freshAuthJs.includes('hashPassword') && freshAuthJs.includes('passwordHash'), 'auth.js uses salted SHA-256 password hashing');
+assert(freshAuthJs.includes('sendEmailOtp') && typeof sendEmailOtp === 'function', 'Email 2FA OTP helper is exported');
+assert(maskEmail('ashfaque15tr@gmail.com') === 'as***@gmail.com', 'maskEmail masks email addresses cleanly');
+assert(maskPhone('+91 9972868674') === '+91 ******8674', 'maskPhone masks phone numbers cleanly');
+assert(freshCloudSyncJs.includes("lowerK === 'password'") && freshCloudSyncJs.includes('maskPhoneForCloud'), 'cloud-sync.js strips passwords and masks phones before cloud upload');
+assert(!freshCloudSyncJs.includes('publishEvent(topic, \'NEW_CHAT_MESSAGE\''), 'Private DMs are no longer published to public ntfy.sh topics');
+assert(freshCloudSyncJs.includes('BG_POLL_MS = 180000') && freshCloudSyncJs.includes('SYNC_COOLDOWN_MS = 90000'), 'CloudSync uses 3-minute poll + 90s tab cooldown for fast site performance');
+assert(freshRootIndex.includes('assets/images/campus-main-hq.jpg') && freshMobIndex.includes('assets/images/campus-main-hq.jpg'), 'Home page uses new high-quality JNVG campus photo');
+assert(fs.existsSync(path.join(rootDir, 'assets', 'images', 'campus-main-hq.jpg')), 'assets/images/campus-main-hq.jpg asset exists');
 
 console.log('\n====================================================');
 console.log(`TEST RESULTS: ${passedTests} / ${totalTests} ASSERTIONS PASSED`);

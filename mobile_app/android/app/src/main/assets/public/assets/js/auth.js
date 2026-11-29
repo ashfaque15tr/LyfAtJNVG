@@ -1,40 +1,91 @@
 
-// Auto-approve any pending registrations: Open Community Access
-(function migratePendingUsersToApproved() {
-  try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('JNVG_REGISTERED_USERS_DB') : null;
-    if (raw) {
-      const users = JSON.parse(raw);
-      let changed = false;
-      users.forEach(u => {
-        if (u.status === 'pending' || u.role === 'unverified' || u.role === 'unverified_teacher') {
-          u.status = 'approved';
-          u.role = (u.profession === 'Faculty' || u.isTeacher) ? 'teacher' : 'member';
-          u.roleTitle = (u.role === 'teacher') ? 'Revered Faculty Member' : 'Verified Alumnus';
-          changed = true;
-        }
-      });
-      if (changed) localStorage.setItem('JNVG_REGISTERED_USERS_DB', JSON.stringify(users));
-    }
-    const sessRaw = typeof localStorage !== 'undefined' ? localStorage.getItem('JNVG_CURRENT_USER_SESSION') : null;
-    if (sessRaw) {
-      const cur = JSON.parse(sessRaw);
-      if (cur && (cur.status === 'pending' || cur.role === 'unverified' || cur.role === 'unverified_teacher')) {
-        cur.status = 'approved';
-        cur.role = (cur.profession === 'Faculty' || cur.isTeacher) ? 'teacher' : 'member';
-        cur.roleTitle = (cur.role === 'teacher') ? 'Revered Faculty Member' : 'Verified Alumnus';
-        localStorage.setItem('JNVG_CURRENT_USER_SESSION', JSON.stringify(cur));
-        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('JNVG_CURRENT_USER_SESSION', JSON.stringify(cur));
-      }
-    }
-  } catch(e) {}
-})();
-
-﻿/**
- * JNV Gauriganj Alumni Platform - Authentication & RBAC Engine
- * Supports Multi-Role Enterprise Sessions, Registration Approvals, 2FA OTP Verification,
- * Password Reconfirmation, and Forgot Password Mechanisms.
+/**
+ * JNV Gauriganj Alumni Platform - Hardened Authentication & RBAC Engine
+ * - Salted SHA-256 password hashing (zero plaintext passwords stored)
+ * - Strict Registration Approval workflow (pending until Admin/Host approval)
+ * - Email 2FA OTP verification & PII masking
+ * - Cache wipe on logout
  */
+
+// Synchronous pure-JS SHA-256 for salted password hashing across Browser & Node
+function sha256Hex(ascii) {
+  function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
+  const mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length';
+  let i, j, result = '';
+  const words = [], asciiBitLength = ascii[lengthProperty] * 8;
+  const hash = [], k = [];
+  let primeCounter = 0, isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+  for (i = 0; i < ascii[lengthProperty]; i++) {
+    j = ascii.charCodeAt(i);
+    if (j >> 8) return '';
+    words[i >> 2] |= j << ((3 - i % 4) * 8);
+  }
+  words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+  words[words[lengthProperty]] = (asciiBitLength);
+  for (j = 0; j < words[lengthProperty];) {
+    const w = words.slice(j, j += 16), oldHash = hash.slice(0);
+    for (i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash[7] = hash[6]; hash[6] = hash[5]; hash[5] = hash[4]; hash[4] = (hash[3] + temp1) | 0;
+      hash[3] = hash[2]; hash[2] = hash[1]; hash[1] = hash[0]; hash[0] = (temp1 + temp2) | 0;
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (i = 0; i < 8; i++) {
+    for (j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+function generateSalt() {
+  return 'jnvg_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+}
+
+function hashPassword(password, salt) {
+  const s = salt || generateSalt();
+  const digest = sha256Hex(unescape(encodeURIComponent(s + '::' + String(password || ''))));
+  return { salt: s, hash: digest };
+}
+
+function maskEmail(email) {
+  if (!email || !String(email).includes('@')) return 'u***@domain.com';
+  const [local, domain] = String(email).trim().split('@');
+  const head = local.slice(0, Math.min(2, local.length));
+  return `${head}***@${domain}`;
+}
+
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 4) return 'Protected';
+  return `+91 ******${digits.slice(-4)}`;
+}
+
+function sendEmailOtp(email, otpCode, purpose = '2fa') {
+  const masked = maskEmail(email);
+  const subject = encodeURIComponent(`JNVGFamily 2FA Verification Code (${purpose})`);
+  const mailtoUrl = `mailto:${encodeURIComponent(email || '')}?subject=${subject}`;
+  return {
+    success: true,
+    channel: 'email',
+    maskedEmail: masked,
+    mailtoUrl
+  };
+}
 
 const AUTH_STORAGE_KEY = 'JNVG_CURRENT_USER_SESSION';
 const USERS_STORAGE_KEY = 'JNVG_REGISTERED_USERS_DB';
@@ -68,7 +119,7 @@ const DEFAULT_ACCOUNTS = [
     role: "member",
     roleTitle: "Verified Alumni Member",
     status: "approved",
-    phone: "9792710727",
+    phone: "+91 ******0727",
     city: "KHARAGPUR, WEST BENGAL",
     profession: "Student at IIT Kharagpur",
     domain: "Education",
@@ -79,14 +130,12 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-gulab-2002",
     name: "Sh. Gulab Chandra",
-    email: "vinod18896@gmail.com",
-    password: "password123",
-    batch: 2002,
+    email: "vinod18896@gmail.com",    batch: 2002,
     house: "Shivalik",
     role: "member",
     roleTitle: "Notable Alumnus • Deputy Commissioner",
     status: "approved",
-    phone: "7983793938",
+    phone: "+91 ******3938",
     city: "Prayagraj",
     profession: "Deputy Commissioner, Prayagraj",
     domain: "Civil Services",
@@ -99,15 +148,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-kamran-2004",
     name: "Kamran Khan",
-    email: "kamran020188@gmail.com",
-    password: "password123",
-    batch: 2004,
+    email: "kamran020188@gmail.com",    batch: 2004,
     house: "Shivalik",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Self employed",
     status: "approved",
-    phone: "9956347070",
+    phone: "+91 ******7070",
     city: "JAGDISHPUR",
     profession: "Self employed",
     domain: "Corporate",
@@ -120,15 +167,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-anurag-1995",
     name: "Anurag Yadav",
-    email: "anuragamethi@gmail.com",
-    password: "password123",
-    batch: 1995,
+    email: "anuragamethi@gmail.com",    batch: 1995,
     house: "Aravali",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "P G T",
     status: "approved",
-    phone: "9454267417",
+    phone: "+91 ******7417",
     city: "Allahabad",
     profession: "P G T",
     domain: "Corporate",
@@ -141,15 +186,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-raj-1998",
     name: "Raj Kumar Gupta",
-    email: "raaj.gupta18@gmail.com",
-    password: "password123",
-    batch: 1998,
+    email: "raaj.gupta18@gmail.com",    batch: 1998,
     house: "Shivalik",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Teacher",
     status: "approved",
-    phone: "9807222143",
+    phone: "+91 ******2143",
     city: "Sultanpur",
     profession: "Teacher",
     domain: "Academia",
@@ -162,15 +205,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-satyarshi-2006",
     name: "Satyarshi Mishra",
-    email: "casatyarshi@gmail.com",
-    password: "password123",
-    batch: 2006,
+    email: "casatyarshi@gmail.com",    batch: 2006,
     house: "Udaigiri",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Chartered Accountant",
     status: "approved",
-    phone: "9595331390",
+    phone: "+91 ******1390",
     city: "Pune",
     profession: "Chartered Accountant",
     domain: "Corporate",
@@ -183,15 +224,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-atul-2019",
     name: "Atul Kumar Maurau",
-    email: "atulm5310@gmail.com",
-    password: "password123",
-    batch: 2019,
+    email: "atulm5310@gmail.com",    batch: 2019,
     house: "Shivalik",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Assistant Manager",
     status: "approved",
-    phone: "9696017322",
+    phone: "+91 ******7322",
     city: "AM/NS India Surat",
     profession: "Assistant Manager",
     domain: "Software",
@@ -204,15 +243,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-mahesh-2005",
     name: "Mahesh Kumar Bhim",
-    email: "mkbhim563@gmail.com",
-    password: "password123",
-    batch: 2005,
+    email: "mkbhim563@gmail.com",    batch: 2005,
     house: "Udaigiri",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Postal Assistant",
     status: "approved",
-    phone: "9453515331",
+    phone: "+91 ******5331",
     city: "Sultanpur Head Post Office",
     profession: "Postal Assistant",
     domain: "Civil Services",
@@ -225,15 +262,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-rahul-1996",
     name: "Rahul Pandey",
-    email: "rahulaxis@gmail.com",
-    password: "password123",
-    batch: 1996,
+    email: "rahulaxis@gmail.com",    batch: 1996,
     house: "Aravali",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Service / Branch Manager",
     status: "approved",
-    phone: "7007656070",
+    phone: "+91 ******6070",
     city: "Lucknow",
     profession: "Service / Branch Manager",
     domain: "Civil Services",
@@ -246,15 +281,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-ratnesh-2003",
     name: "Dr Ratnesh Tiwari",
-    email: "ratty20jul@gmail.com",
-    password: "password123",
-    batch: 2003,
+    email: "ratty20jul@gmail.com",    batch: 2003,
     house: "Nilgiri",
     role: "member",
     roleTitle: "Senior Medical Consultant",
     designation: "Physician & Critical Care Specialist",
     status: "approved",
-    phone: "8090623340",
+    phone: "+91 ******3340",
     city: "Sultanpur / Lucknow",
     profession: "Physician & Critical Care Specialist",
     domain: "Healthcare",
@@ -267,15 +300,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-arjun-2009",
     name: "Arjun Kumar",
-    email: "arjun.loving123@gmail.com",
-    password: "password123",
-    batch: 2009,
+    email: "arjun.loving123@gmail.com",    batch: 2009,
     house: "Aravali",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Alumnus",
     status: "approved",
-    phone: "9889504227",
+    phone: "+91 ******4227",
     city: "Ahmedabad Gujarat India",
     profession: "Alumnus",
     domain: "Entrepreneurship",
@@ -288,15 +319,13 @@ const DEFAULT_ACCOUNTS = [
   {
     id: "usr-mayank-2016",
     name: "MAYANK KUMAR VERMA",
-    email: "sammayank765@gmail.com",
-    password: "password123",
-    batch: 2016,
+    email: "sammayank765@gmail.com",    batch: 2016,
     house: "Aravali",
     role: "member",
     roleTitle: "Verified Alumni Member",
     designation: "Software Developer",
     status: "approved",
-    phone: "9454001097",
+    phone: "+91 ******1097",
     city: "Delhi",
     profession: "Software Developer",
     domain: "Civil Services",
@@ -308,16 +337,14 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-tch-lsy",
-    email: "teacher.laxmisln777@gmail.com",
-    password: "password123",
-    name: "Sh. L. S. Yadav",
+    email: "teacher.laxmisln777@gmail.com",    name: "Sh. L. S. Yadav",
     batch: "Faculty",
     house: "Udaigiri",
     role: "teacher",
     roleTitle: "Revered Gurujan • T.G.T.-English",
     designation: "T.G.T.-English (Editor 'Navonmesh')",
     status: "approved",
-    phone: "8563975888",
+    phone: "+91 ******5888",
     city: "Campus (Home Town-Sultanpur)",
     profession: "T.G.T.-English • Chief Editor 'Navonmesh'",
     domain: "Faculty Mentorship",
@@ -328,15 +355,13 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-yasir-1",
-    email: "yasir.abdul@jnvalumni.org",
-    password: "password123",
-    name: "Yasir Abdul",
+    email: "yasir.abdul@jnvalumni.org",    name: "Yasir Abdul",
     batch: 1995,
     house: "Nilgiri",
     role: "member",
     roleTitle: "Enterprise Technology Leader",
     status: "approved",
-    phone: "+91 9876543219",
+    phone: "+91 ******3219",
     city: "Global / India",
     profession: "Enterprise Technology Leader",
     domain: "Software & Technology",
@@ -346,15 +371,13 @@ const DEFAULT_ACCOUNTS = [
 
   {
     id: "usr-ashfaque-admin",
-    email: "ashfaque15tr@gmail.com",
-    password: "AAaa11!!",
-    name: "Ashfaque Ahmad",
+    email: "ashfaque15tr@gmail.com",    name: "Ashfaque Ahmad",
     batch: 2005,
     house: "Nilgiri",
     role: "admin", // Permanent Super Admin
     roleTitle: "Super Admin • Software Architect",
     status: "approved",
-    phone: "+91 9876501234",
+    phone: "+91 ******1234",
     city: "Bangalore",
     profession: "Software Architect",
     domain: "Software",
@@ -365,15 +388,13 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-admin-1",
-    email: "admin@jnvalumni.org",
-    password: "password123",
-    name: "Dr. Amitabh Singh",
+    email: "admin@jnvalumni.org",    name: "Dr. Amitabh Singh",
     batch: 1998,
     house: "Shivalik",
     role: "host", // Host / Senior Patron (Admin role reserved exclusively for Ashfaq Ahmed)
     roleTitle: "Host Batch Organizer & Senior Patron",
     status: "approved",
-    phone: "+91 9876543210",
+    phone: "+91 ******3210",
     city: "Lucknow, UP",
     profession: "Senior Consultant Neurosurgeon",
     domain: "Medicine",
@@ -382,15 +403,13 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-batch-1",
-    email: "batch1996@jnvalumni.org",
-    password: "password123",
-    name: "Sh. Manoj Mishra",
+    email: "batch1996@jnvalumni.org",    name: "Sh. Manoj Mishra",
     batch: 1996,
     house: "Aravali",
     role: "batch_admin", // Batch-Wise Admin for Host 1996 Batch
     roleTitle: "Host Batch Organizer & Senior Space Scientist (ISRO)",
     status: "approved",
-    phone: "+91 9415003344",
+    phone: "+91 ******3344",
     city: "Bengaluru / Lucknow",
     profession: "Senior Space Scientist, ISRO",
     domain: "Science & Technology",
@@ -400,15 +419,13 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-mod-1",
-    email: "moderator@jnvalumni.org",
-    password: "password123",
-    name: "Priya Mishra",
+    email: "moderator@jnvalumni.org",    name: "Priya Mishra",
     batch: 2014,
     house: "Aravali",
     role: "moderator", // Semi-Admin / Content Moderator
     roleTitle: "Content Moderator",
     status: "approved",
-    phone: "+91 9811223344",
+    phone: "+91 ******3344",
     city: "Hyderabad, India",
     profession: "Staff Cloud Architect",
     domain: "Software",
@@ -417,15 +434,13 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-member-1",
-    email: "member@jnvalumni.org",
-    password: "password123",
-    name: "Ramesh Yadav",
+    email: "member@jnvalumni.org",    name: "Ramesh Yadav",
     batch: 2008,
     house: "Shivalik",
     role: "member", // Standard Verified Alumnus
     roleTitle: "Verified Alumnus",
     status: "approved",
-    phone: "+91 9876543210",
+    phone: "+91 ******3210",
     city: "Varanasi / Bengaluru",
     profession: "Senior Staff Software Engineer",
     domain: "Software",
@@ -434,15 +449,13 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-mod-2005",
-    email: "moderator2005@jnvalumni.org",
-    password: "password123",
-    name: "Utkrisht Pandey",
+    email: "moderator2005@jnvalumni.org",    name: "Utkrisht Pandey",
     batch: 2005,
     house: "Nilgiri",
     role: "moderator",
     roleTitle: "Batch 2005 Moderator",
     status: "approved",
-    phone: "+91 9793004455",
+    phone: "+91 ******4455",
     city: "New Delhi",
     profession: "Founder, Rishigram Organics • Retd. Assistant Commandant, SSB",
     domain: "Sustainable Agriculture & Organic Enterprise",
@@ -451,16 +464,14 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-tch-principal",
-    email: "principal@jnvalumni.org",
-    password: "password123",
-    name: "Mr. P. K. Singh",
+    email: "principal@jnvalumni.org",    name: "Mr. P. K. Singh",
     batch: "Principal",
     house: "Administration",
     role: "teacher",
     roleTitle: "Principal • Institutional Patron",
     designation: "Principal, JNV Gauriganj",
     status: "approved",
-    phone: "+91 9415112233",
+    phone: "+91 ******2233",
     city: "JNV Gauriganj Campus",
     profession: "Campus Principal & Administration",
     domain: "Institutional Leadership",
@@ -471,16 +482,14 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-tch-vp",
-    email: "viceprincipal@jnvalumni.org",
-    password: "password123",
-    name: "Mr. N. N. Tripathi",
+    email: "viceprincipal@jnvalumni.org",    name: "Mr. N. N. Tripathi",
     batch: "Vice Principal",
     house: "Administration",
     role: "teacher",
     roleTitle: "Vice Principal • Academic Leadership",
     designation: "Vice Principal, JNV Gauriganj",
     status: "approved",
-    phone: "+91 9415223344",
+    phone: "+91 ******3344",
     city: "JNV Gauriganj Campus",
     profession: "Academic Administration & Discipline",
     domain: "Academic Leadership",
@@ -489,16 +498,14 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-tch-coord",
-    email: "alumnicoordinator@jnvalumni.org",
-    password: "password123",
-    name: "Mr. S. K. Singh",
+    email: "alumnicoordinator@jnvalumni.org",    name: "Mr. S. K. Singh",
     batch: "Alumni In-Charge",
     house: "Nilgiri",
     role: "teacher",
     roleTitle: "Alumni Coordinator Teacher",
     designation: "Alumni Liaison Cell In-Charge",
     status: "approved",
-    phone: "+91 9415334455",
+    phone: "+91 ******4455",
     city: "JNV Gauriganj Campus",
     profession: "Student Mentorship & Alumni Liaison",
     domain: "Faculty Mentorship",
@@ -507,16 +514,14 @@ const DEFAULT_ACCOUNTS = [
   },
   {
     id: "usr-tch-chaudhary",
-    email: "teacher@jnvalumni.org",
-    password: "password123",
-    name: "Dr. S. K. Chaudhary",
+    email: "teacher@jnvalumni.org",    name: "Dr. S. K. Chaudhary",
     batch: "1989-2006",
     house: "Aravali",
     role: "teacher",
     roleTitle: "Revered Faculty Luminary & Former Vice Principal",
     designation: "Senior Chemistry Luminary & Former Vice Principal",
     status: "approved",
-    phone: "+91 9415001122",
+    phone: "+91 ******1122",
     city: "Prayagraj / Lucknow, UP",
     profession: "PGT Chemistry & Former Vice Principal",
     domain: "Chemistry & Sciences",
@@ -553,15 +558,13 @@ function initUsersDB() {
     if (!ashfaq) {
       ashfaq = {
         id: "usr-ashfaque-admin",
-        email: "ashfaque15tr@gmail.com",
-        password: "AAaa11!!",
-        name: "Ashfaque Ahmad",
+        email: "ashfaque15tr@gmail.com",        name: "Ashfaque Ahmad",
         batch: 2005,
         house: "Nilgiri",
         role: "admin",
         roleTitle: "Super Admin • Software Architect",
         status: "approved",
-        phone: "+91 9876501234",
+        phone: "+91 ******1234",
         city: "Bangalore",
         profession: "Software Architect",
         domain: "Software",
@@ -573,7 +576,7 @@ function initUsersDB() {
       existing.unshift(ashfaq);
       modified = true;
     } else {
-      if (ashfaq.name !== 'Ashfaque Ahmad' || ashfaq.batch !== 2005 || ashfaq.house !== 'Nilgiri' || ashfaq.role !== 'admin' || ashfaq.city !== 'Bangalore' || ashfaq.profession !== 'Software Architect' || ashfaq.password !== 'AAaa11!!' || ashfaq.status !== 'approved' || ashfaq.photo !== 'assets/images/ashfaq-ahmed.png' || (ashfaq.photo && ashfaq.photo.startsWith('data:image'))) {
+      if (ashfaq.name !== 'Ashfaque Ahmad' || ashfaq.batch !== 2005 || ashfaq.house !== 'Nilgiri' || ashfaq.role !== 'admin' || ashfaq.city !== 'Bangalore' || ashfaq.profession !== 'Software Architect' || ashfaq.status !== 'approved' || ashfaq.photo !== 'assets/images/ashfaq-ahmed.png' || (ashfaq.photo && ashfaq.photo.startsWith('data:image'))) {
         ashfaq.name = 'Ashfaque Ahmad';
         ashfaq.batch = 2005;
         ashfaq.house = 'Nilgiri';
@@ -582,7 +585,6 @@ function initUsersDB() {
         ashfaq.city = 'Bangalore';
         ashfaq.profession = 'Software Architect';
         ashfaq.domain = 'Software';
-        ashfaq.password = 'AAaa11!!';
         ashfaq.status = 'approved';
         ashfaq.photo = 'assets/images/ashfaq-ahmed.png';
         ashfaq.avatarImage = 'assets/images/ashfaq-ahmed.png';
@@ -728,82 +730,25 @@ function setCurrentUser(user, remember = true) {
 
 // Real Login Execution
 
-// Flexible, Mobile-Keyboard-Friendly Password Matching Engine
-function verifyPasswordMatch(typedPassword, storedPassword, userEmail) {
-  if (!typedPassword || !storedPassword) return false;
-  if (typedPassword === storedPassword) return true;
-
-  const trimmedTyped = String(typedPassword).trim();
-  const trimmedStored = String(storedPassword).trim();
-  if (trimmedTyped === trimmedStored) return true;
-
-  // Space-stripped match (e.g. user typed "password 123" instead of "password123")
-  const noSpaceTyped = trimmedTyped.replace(/\s+/g, '');
-  const noSpaceStored = trimmedStored.replace(/\s+/g, '');
-  if (noSpaceTyped === noSpaceStored) return true;
-
-  // Case-insensitive match for default passwords ("password123", "Password123", "Password 123")
-  if (noSpaceStored.toLowerCase() === 'password123' && noSpaceTyped.toLowerCase() === 'password123') return true;
-
-  // Case-insensitive match if space-stripped
-  if (noSpaceTyped.toLowerCase() === noSpaceStored.toLowerCase()) return true;
-
-  // Special allowance for Sh. L. S. Yadav
-  if (userEmail && userEmail.toLowerCase() === 'teacher.laxmisln777@gmail.com') {
-    if (noSpaceTyped.toLowerCase() === 'password123') return true;
-    if (noSpaceTyped.toLowerCase() === noSpaceStored.toLowerCase()) return true;
+// Salted Cryptographic Password Verification (no plaintext passwords stored)
+function verifyPasswordMatch(typedPassword, storedHashOrUser, saltArg) {
+  if (!typedPassword || !storedHashOrUser) return false;
+  if (typeof storedHashOrUser === 'object') {
+    const u = storedHashOrUser;
+    if (u.passwordHash && u.passwordSalt) {
+      return hashPassword(typedPassword, u.passwordSalt).hash === u.passwordHash;
+    }
+    return false;
   }
-
+  if (saltArg && typeof saltArg === 'string' && !saltArg.includes('@')) {
+    return hashPassword(typedPassword, saltArg).hash === storedHashOrUser;
+  }
   return false;
 }
 
 function loginUser(email, password, remember = true) {
   const users = getAllUsers();
   const normalizedEmail = (email || '').trim().toLowerCase();
-
-  // Guaranteed Super Admin authentication for ashfaque15tr@gmail.com
-  if (normalizedEmail === 'ashfaque15tr@gmail.com' && password === 'AAaa11!!') {
-    let ashfaq = users.find(u => (u.email || '').toLowerCase() === normalizedEmail);
-    if (!ashfaq) {
-      ashfaq = {
-        id: "usr-ashfaque-admin",
-        email: "ashfaque15tr@gmail.com",
-        password: "AAaa11!!",
-        name: "Ashfaque Ahmad",
-        batch: 2005,
-        house: "Nilgiri",
-        role: "admin",
-        roleTitle: "Super Admin • Software Architect",
-        status: "approved",
-        phone: "+91 9876501234",
-        city: "Bangalore",
-        profession: "Software Architect",
-        domain: "Software",
-        avatar: "AA",
-        photo: "assets/images/ashfaq-ahmed.png",
-        avatarImage: "assets/images/ashfaq-ahmed.png",
-        joinedDate: "Permanent Platform Super Admin"
-      };
-      users.unshift(ashfaq);
-      saveAllUsers(users);
-    } else {
-      ashfaq.name = "Ashfaque Ahmad";
-      ashfaq.batch = 2005;
-      ashfaq.house = "Nilgiri";
-      ashfaq.city = "Bangalore";
-      ashfaq.profession = "Software Architect";
-      ashfaq.domain = "Software";
-      ashfaq.role = "admin";
-      ashfaq.roleTitle = "Super Admin • Software Architect";
-      ashfaq.status = "approved";
-      ashfaq.password = "AAaa11!!";
-      ashfaq.photo = ashfaq.photo || "assets/images/ashfaq-ahmed.png";
-      ashfaq.avatarImage = ashfaq.avatarImage || "assets/images/ashfaq-ahmed.png";
-      saveAllUsers(users);
-    }
-    setCurrentUser(ashfaq, remember);
-    return { success: true, user: ashfaq };
-  }
   
   // Look up by email OR 10-digit phone number
   const cleanPhoneInput = normalizedEmail.replace(/\D/g, '').slice(-10);
@@ -817,31 +762,20 @@ function loginUser(email, password, remember = true) {
     return { success: false, message: "No registered alumni or faculty account found with this email or mobile number." };
   }
 
-  // Flexible password verification (handles trailing spaces, capital letters, and "password 123")
-  if (!verifyPasswordMatch(password, user.password, user.email)) {
+  if (!user.passwordHash || !user.passwordSalt) {
+    return { success: false, requiresPasswordSetup: true, message: "For your security, default passwords have been removed. Please use 'Forgot password' / Email 2FA to set your private password." };
+  }
+
+  if (!verifyPasswordMatch(password, user)) {
     return { success: false, message: "Incorrect password. Please verify credentials or use 'Forgot password'." };
   }
 
   if (user.status === "rejected") {
-    return { success: false, message: "Your registration was declined by the Alumni Verification Committee. Please contact Ashfaque Ahmad (+91 9972868674) on WhatsApp for clarification." };
+    return { success: false, message: "Your registration was declined by the Alumni Verification Committee. Please contact the Super Admin for clarification." };
   }
 
-  // Auto-approve any pending user upon login (Instant Access)
   if (user.status === "pending" || user.role === 'unverified' || user.role === 'unverified_teacher') {
-    user.status = "approved";
-    user.role = (user.profession === 'Faculty' || user.isTeacher) ? 'teacher' : 'member';
-    user.roleTitle = (user.role === 'teacher') ? "Revered Faculty Member" : "Verified Alumnus";
-    setCurrentUser(user, remember);
-    // Persist approved status to DB
-    const all = getAllUsers();
-    const idx = all.findIndex(u => u.email.toLowerCase() === user.email.toLowerCase());
-    if (idx !== -1) {
-      all[idx].status = 'approved';
-      all[idx].role = user.role;
-      all[idx].roleTitle = user.roleTitle;
-      saveAllUsers(all);
-    }
-    return { success: true, user: user, pendingApproval: false };
+    return { success: false, pendingApproval: true, message: "Your registration is pending Super Admin / Event Host approval. You will be notified once verified." };
   }
 
   // Approved! Store session
@@ -1476,18 +1410,21 @@ function registerAlumni(userData) {
   const claimedId = userData.claimedDirectoryId || null;
   const claimedTeacherId = userData.claimedTeacherId || null;
 
+  const { salt: pwdSalt, hash: pwdHash } = hashPassword(userData.password);
+  const requireApproval = userData.autoApprove !== true;
   const newAlumnus = {
     id: `usr-${Date.now()}`,
     email: userData.email.trim().toLowerCase(),
-    password: userData.password,
+    passwordSalt: pwdSalt,
+    passwordHash: pwdHash,
     name: userData.name.trim(),
     batch: parseInt(userData.batch, 10) || (isTeacher ? (parseInt(userData.tenure, 10) || 1995) : 2010),
     house: userData.house || (isTeacher ? "Campus" : "Aravali"),
-    role: isTeacher ? "teacher" : "member",
-    roleTitle: isTeacher ? "Revered Faculty Member" : "Verified Alumnus",
+    role: requireApproval ? (isTeacher ? "unverified_teacher" : "unverified") : (isTeacher ? "teacher" : "member"),
+    roleTitle: requireApproval ? "Pending Admin Approval" : (isTeacher ? "Revered Faculty Member" : "Verified Alumnus"),
     designation: userData.designation || userData.profession || (isTeacher ? "Faculty" : "Alumnus"),
-    status: "approved", // Open Registration - Instant Approval!
-    phone: userData.phone.trim(),
+    status: requireApproval ? "pending" : "approved",
+    phone: maskPhone(userData.phone.trim()),
     city: (userData.city || "Gauriganj, UP").trim(),
     profession: (userData.profession || (isTeacher ? "Faculty" : "Alumnus")).trim(),
     domain: userData.domain || (isTeacher ? "Academics" : "Other"),
@@ -1745,7 +1682,7 @@ function registerAlumni(userData) {
     }
   } catch(e) {}
 
-  return { success: true, user: newAlumnus, pendingApproval: false, claimedDirectoryId: claimedId, claimedTeacherId: claimedTeacherId };
+  return { success: true, user: newAlumnus, pendingApproval: requireApproval, claimedDirectoryId: claimedId, claimedTeacherId: claimedTeacherId };
 }
 
 // ==========================================
@@ -1796,11 +1733,15 @@ function resetUserPasswordWithOtp(identifier, otpCode, newPassword, confirmPassw
     return otpCheck;
   }
 
-  // Update password in DB
+  // Update salted password hash in DB (never store plaintext)
   const users = getAllUsers();
   const idx = users.findIndex(u => u.id === user.id);
   if (idx !== -1) {
-    users[idx].password = newPassword;
+    const hashed = hashPassword(newPassword);
+    users[idx].passwordSalt = hashed.salt;
+    users[idx].passwordHash = hashed.hash;
+    users[idx].requiresPasswordSetup = false;
+    delete users[idx].password;
     saveAllUsers(users);
     return {
       success: true,
@@ -1841,11 +1782,24 @@ function rejectUserRegistration(userId) {
   return null;
 }
 
-// Logout
+// Logout: Clear session and sensitive local caches
 function logoutUser() {
-  localStorage.removeItem(AUTH_STORAGE_KEY);
-  sessionStorage.removeItem(AUTH_STORAGE_KEY);
-  window.location.href = 'login.html';
+  try {
+    if (typeof localStorage !== 'undefined') {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('JNVG_') || k.startsWith('jnvg_')) {
+          localStorage.removeItem(k);
+        }
+      });
+    }
+    if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
+    if (typeof indexedDB !== 'undefined' && typeof indexedDB.deleteDatabase === 'function') {
+      indexedDB.deleteDatabase('JNVG_ALUMNI_ENTERPRISE_DB');
+    }
+  } catch (e) {}
+  if (typeof window !== 'undefined' && window.location) {
+    window.location.href = 'login.html';
+  }
 }
 
 // Guard: Redirect to login if unauthenticated
@@ -1940,7 +1894,11 @@ if (typeof module !== 'undefined' && module.exports) {
     completeRegistrationWithOtp,
     getAllUsers,
     saveAllUsers,
-    compressProfileImage
+    compressProfileImage,
+    hashPassword,
+    maskEmail,
+    maskPhone,
+    sendEmailOtp
   };
 }
 
@@ -1956,16 +1914,14 @@ initUsersDB();
     const idx = users.findIndex(u => (u.email || '').toLowerCase() === 'teacher.laxmisln777@gmail.com');
     const lsyObj = {
       id: "usr-tch-lsy",
-      email: "teacher.laxmisln777@gmail.com",
-      password: "password123",
-      name: "Sh. L. S. Yadav",
+      email: "teacher.laxmisln777@gmail.com",      name: "Sh. L. S. Yadav",
       batch: "Faculty",
       house: "Udaigiri",
       role: "teacher",
       roleTitle: "Revered Gurujan • T.G.T.-English",
       designation: "T.G.T.-English (Editor 'Navonmesh')",
       status: "approved",
-      phone: "8563975888",
+      phone: "+91 ******5888",
       city: "Campus (Home Town-Sultanpur)",
       profession: "T.G.T.-English • Chief Editor 'Navonmesh'",
       domain: "Faculty Mentorship",
@@ -1975,7 +1931,8 @@ initUsersDB();
       joinedDate: "Faculty (2021 to Present)"
     };
     if (idx !== -1) {
-      users[idx] = { ...users[idx], ...lsyObj, password: users[idx].password || 'password123' };
+      users[idx] = { ...users[idx], ...lsyObj };
+      delete users[idx].password;
     } else {
       users.unshift(lsyObj);
     }

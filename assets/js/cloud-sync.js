@@ -44,12 +44,36 @@ const AlumniCloudSync = (() => {
   let pollIntervalTimer = null;
   let isFlushingOutbox = false;
 
-  function sanitizeForCloud(data, maxLen = 350000) {
+  let lastFullSyncAt = 0;
+  const SYNC_COOLDOWN_MS = 90000; // 90s cooldown prevents tab-switch lag
+  const BG_POLL_MS = 180000; // 3-minute background poll keeps site fast
+
+  function getFirebaseAuthQuery() {
+    try {
+      const token = (typeof window !== 'undefined' && window.JNVG_FIREBASE_ID_TOKEN) ||
+        (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('JNVG_FIREBASE_ID_TOKEN')) || '';
+      return token ? `auth=${encodeURIComponent(token)}` : '';
+    } catch (e) { return ''; }
+  }
+
+  function maskPhoneForCloud(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 4) return 'Protected';
+    return `+91 ******${digits.slice(-4)}`;
+  }
+
+  function sanitizeForCloud(data, maxLen = 120000) {
     if (!data || typeof data !== 'object') return data;
     const clean = Array.isArray(data) ? [] : {};
     for (const k in data) {
+      const lowerK = k.toLowerCase();
+      if (lowerK === 'password' || lowerK === 'passwordhash' || lowerK === 'passwordsalt' || lowerK === 'otp' || lowerK === 'otpcode') {
+        continue; // NEVER send passwords or OTPs to cloud
+      }
       const val = data[k];
-      if (typeof val === 'string') {
+      if (lowerK === 'phone' && typeof val === 'string' && val.trim()) {
+        clean[k] = maskPhoneForCloud(val);
+      } else if (typeof val === 'string') {
         clean[k] = val.length > maxLen ? null : val;
       } else if (typeof val === 'object' && val !== null) {
         clean[k] = sanitizeForCloud(val, maxLen);
@@ -91,7 +115,9 @@ const AlumniCloudSync = (() => {
   }
 
   async function sendFirebaseRaw(path, method, body) {
-    const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+    const authQ = getFirebaseAuthQuery();
+    const sep = authQ ? `?${authQ}` : '';
+    const res = await fetch(`${FIREBASE_DB_URL}/${path}.json${sep}`, {
       method: method || 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: body
@@ -151,7 +177,9 @@ const AlumniCloudSync = (() => {
 
   async function fbRead(path) {
     try {
-      const res = await fetch(`${FIREBASE_DB_URL}/${path}.json?t=${Date.now()}`);
+      const authQ = getFirebaseAuthQuery();
+      const qs = authQ ? `?${authQ}&t=${Date.now()}` : `?t=${Date.now()}`;
+      const res = await fetch(`${FIREBASE_DB_URL}/${path}.json${qs}`);
       if (!res.ok) return null;
       return await res.json();
     } catch (err) {
@@ -584,7 +612,10 @@ const AlumniCloudSync = (() => {
 
   function applyRegEvent(evt) {
     if (!evt || !evt.type || !evt.payload) return false;
-    if (evt.type === 'REGISTRATION_SUBMITTED' || evt.type === 'REGISTRATION_APPROVED' || evt.type === 'PROFILE_UPDATED' || evt.type === 'PROFILE_CLAIMED') {
+    if (evt.type === 'REGISTRATION_SUBMITTED') {
+      return processRegistrationPayload(evt.payload, evt.payload.status === 'approved');
+    }
+    if (evt.type === 'REGISTRATION_APPROVED' || evt.type === 'PROFILE_UPDATED' || evt.type === 'PROFILE_CLAIMED') {
       return processRegistrationPayload(evt.payload, true);
     }
     if (evt.type === 'ROLE_UPDATED') {
@@ -681,30 +712,30 @@ const AlumniCloudSync = (() => {
   }
 
   async function broadcastRegistration(userData) {
-    const key = fbKey(userData.email || userData.phone || userData.id || userData.name);
-    const fbPromise = fbWrite(`registrations/${key}`, { type: 'REGISTRATION_SUBMITTED', payload: userData, updatedAt: Date.now() }, 'PUT');
-    const ok = await publishEvent(REG_TOPIC, 'REGISTRATION_SUBMITTED', userData);
+    const cleanReg = sanitizeForCloud(userData, 25000);
+    const key = fbKey(cleanReg.email || cleanReg.phone || cleanReg.id || cleanReg.name);
+    const fbPromise = fbWrite(`registrations/${key}`, { type: 'REGISTRATION_SUBMITTED', payload: cleanReg, updatedAt: Date.now() }, 'PUT');
+    const ok = await publishEvent(REG_TOPIC, 'REGISTRATION_SUBMITTED', cleanReg);
     await fbPromise;
     return ok;
   }
 
   async function broadcastApproval(userObj) {
-    const key = fbKey(userObj.email || userObj.phone || userObj.id || userObj.name);
-    const fbPromise = fbWrite(`registrations/${key}`, { type: 'REGISTRATION_APPROVED', payload: userObj, updatedAt: Date.now() }, 'PUT');
-    const ok = await publishEvent(REG_TOPIC, 'REGISTRATION_APPROVED', userObj);
+    const cleanUser = sanitizeForCloud(userObj, 25000);
+    const key = fbKey(cleanUser.email || cleanUser.phone || cleanUser.id || cleanUser.name);
+    const fbPromise = fbWrite(`registrations/${key}`, { type: 'REGISTRATION_APPROVED', payload: cleanUser, updatedAt: Date.now() }, 'PUT');
+    const ok = await publishEvent(REG_TOPIC, 'REGISTRATION_APPROVED', cleanUser);
     await fbPromise;
     return ok;
   }
 
   async function broadcastProfileUpdate(userObj) {
-    const key = fbKey(userObj.email || userObj.phone || userObj.id || userObj.name);
-    const fbPromise = fbWrite(`registrations/${key}`, { type: 'PROFILE_UPDATED', payload: userObj, updatedAt: Date.now() }, 'PUT');
-    const hasLargePhoto = userObj && typeof userObj.photo === 'string' && userObj.photo.length > 2500;
-    const baseUser = hasLargePhoto ? { ...userObj, photo: null, avatarImage: null } : userObj;
+    const cleanUser = sanitizeForCloud(userObj, 25000);
+    const key = fbKey(cleanUser.email || cleanUser.phone || cleanUser.id || cleanUser.name);
+    const fbPromise = fbWrite(`registrations/${key}`, { type: 'PROFILE_UPDATED', payload: cleanUser, updatedAt: Date.now() }, 'PUT');
+    const hasLargePhoto = cleanUser && typeof cleanUser.photo === 'string' && cleanUser.photo.length > 2500;
+    const baseUser = hasLargePhoto ? { ...cleanUser, photo: null, avatarImage: null } : cleanUser;
     const ok = await publishEvent(REG_TOPIC, 'PROFILE_UPDATED', baseUser);
-    if (hasLargePhoto) {
-      await publishEvent(REG_TOPIC, 'PROFILE_UPDATED', { id: userObj.id, email: userObj.email, name: userObj.name, batch: userObj.batch, photo: userObj.photo });
-    }
     await fbPromise;
     return ok;
   }
@@ -932,16 +963,13 @@ const AlumniCloudSync = (() => {
   }
 
   // ==========================================
-  // 4. CONFIDENTIAL CHAT MESSAGING SYNCHRONIZATION
+  // 4. DIRECT CHAT MESSAGING (Firebase RTDB Only — No Public ntfy.sh DMs)
   // ==========================================
 
   async function sendChatMessage(msg) {
     if (!msg || !msg.recipientName) return false;
     const topic = sanitizeTopic(msg.recipientName);
-    const fbPromise = fbWrite(`chats/${topic}/${fbKey(msg.id)}`, { type: 'NEW_CHAT_MESSAGE', payload: msg, updatedAt: Date.now() }, 'PUT');
-    const ok = await publishEvent(topic, 'NEW_CHAT_MESSAGE', msg);
-    await fbPromise;
-    return ok;
+    return await fbWrite(`chats/${topic}/${fbKey(msg.id)}`, { type: 'NEW_CHAT_MESSAGE', payload: msg, updatedAt: Date.now() }, 'PUT');
   }
 
   function getMyChatTopics(curUser) {
@@ -963,15 +991,8 @@ const AlumniCloudSync = (() => {
     let hasNew = false;
 
     for (const myTopic of myTopics) {
-      const [fbChats, events] = await Promise.all([
-        fbRead(`chats/${myTopic}`),
-        pollTopic(myTopic, 'all')
-      ]);
-      const combined = [];
-      if (fbChats && typeof fbChats === 'object') {
-        Object.values(fbChats).filter(Boolean).forEach(x => combined.push(x));
-      }
-      events.forEach(x => combined.push(x));
+      const fbChats = await fbRead(`chats/${myTopic}`);
+      const combined = (fbChats && typeof fbChats === 'object') ? Object.values(fbChats).filter(Boolean) : [];
 
       combined.forEach(evt => {
         if (evt.type === 'NEW_CHAT_MESSAGE' && evt.payload && evt.payload.id) {
@@ -993,53 +1014,19 @@ const AlumniCloudSync = (() => {
       if (typeof refreshInboxBadge === 'function') refreshInboxBadge();
       if (typeof renderChatConversations === 'function') renderChatConversations();
       if (typeof renderActiveChatMessages === 'function') renderActiveChatMessages();
-      console.log("[CloudSync] Inbound chat messages synchronized.");
-    }
-  }
-
-  function startChatStreamForTopic(topic) {
-    try {
-      if (typeof EventSource === 'undefined') return null;
-      const es = new EventSource(`${BASE_URL}/${topic}/sse`);
-      es.onmessage = async (e) => {
-        try {
-          const item = JSON.parse(e.data);
-          const data = await parseNtfyItem(item);
-          if (data && data.type === 'NEW_CHAT_MESSAGE' && data.payload) {
-            const m = data.payload;
-            const allMsgs = (typeof getAllChatMessages === 'function') ? getAllChatMessages() : [];
-            if (!allMsgs.some(x => x.id === m.id)) {
-              allMsgs.push(m);
-              if (typeof saveAllChatMessages === 'function') saveAllChatMessages(allMsgs);
-              if (typeof refreshInboxBadge === 'function') refreshInboxBadge();
-              if (typeof renderChatConversations === 'function') renderChatConversations();
-              if (typeof renderActiveChatMessages === 'function') renderActiveChatMessages();
-              if (typeof showToast === 'function') showToast(`📩 New message from ${m.senderName}: "${(m.text || '').slice(0, 30)}..."`);
-            }
-          }
-        } catch (err) {}
-      };
-      return es;
-    } catch (e) {
-      return null;
     }
   }
 
   function startChatStream() {
-    const curUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-    if (!curUser || !curUser.name || curUser.role === 'guest') return;
-
-    if (chatEventSource) chatEventSource.close();
-    if (adminAliasChatEventSource) adminAliasChatEventSource.close();
-
-    const myTopics = getMyChatTopics(curUser);
-    chatEventSource = startChatStreamForTopic(myTopics[0]);
-    if (myTopics[1]) {
-      adminAliasChatEventSource = startChatStreamForTopic(myTopics[1]);
-    }
+    // Public ntfy.sh DM streaming disabled for member privacy; messages sync via Firebase RTDB
   }
 
-  async function syncAll() {
+  async function syncAll(force = false) {
+    const now = Date.now();
+    if (!force && (now - lastFullSyncAt) < SYNC_COOLDOWN_MS) {
+      return;
+    }
+    lastFullSyncAt = now;
     await flushOutbox();
     await Promise.all([
       syncFeed(),
@@ -1050,26 +1037,24 @@ const AlumniCloudSync = (() => {
   }
 
   function init() {
-    console.log("[CloudSync] Initializing JNV Alumni Permanent Firebase + Real-Time Cloud Sync Engine...");
+    console.log("[CloudSync] Initializing JNV Alumni Hardened Cloud Sync Engine...");
 
-    syncAll();
+    syncAll(true);
 
     startFeedStream();
     startRegStream();
     startActivityStream();
-    startChatStream();
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('online', () => {
-        console.log("[CloudSync] Network restored — flushing outbox & syncing...");
-        syncAll();
+        syncAll(true);
       });
     }
 
     if (pollIntervalTimer) clearInterval(pollIntervalTimer);
     pollIntervalTimer = setInterval(() => {
-      syncAll();
-    }, 12000);
+      syncAll(true);
+    }, BG_POLL_MS);
   }
 
   return {
