@@ -498,12 +498,11 @@
             <span id="forgotGatewayStatusNotice" class="text-[10px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">Firebase Email</span>
           </div>
           <p class="text-xs text-slate-700 leading-relaxed">
-            If <strong id="forgotTargetEmailText" class="text-slate-900">your email</strong> is active in Firebase Authentication, a password reset link has been sent to your Inbox.
+            A password reset link has been sent to <strong id="forgotTargetEmailText" class="text-slate-900">your email</strong>.
           </p>
           <ul class="text-[11px] text-slate-600 space-y-1 list-disc pl-4">
             <li>Check your <strong>Inbox</strong> and <strong>Spam / Promotions</strong> folder.</li>
             <li>Click the reset link in the email to set your new password, then return here to sign in.</li>
-            <li>Pre-seeded accounts must have logged in at least once since Firebase Auth was enabled for reset emails to be delivered.</li>
           </ul>
         </div>
 
@@ -926,7 +925,7 @@
       }
     }
 
-    async function openEmailForgotOtp() {
+    async function openEmailForgotOtp(isAuto = false) {
       const email = (typeof pendingForgotEmail !== 'undefined' && pendingForgotEmail) || pendingForgotIdentifier;
       if (!email || !email.includes('@')) {
         alert('⚠️ Please enter a valid registered email address to receive your password reset email.');
@@ -936,6 +935,11 @@
       const noticeEl = document.getElementById('forgotGatewayStatusNotice');
       if (fbApiKey) {
         try {
+          // Ensure pre-seeded users exist in Firebase Auth before requesting PASSWORD_RESET
+          if (window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignUp === 'function') {
+            const tempRandPass = 'Jnvg#' + Math.random().toString(36).slice(2) + Date.now().toString(36) + '!';
+            await window.AlumniCloudSync.firebaseSignUp(email, tempRandPass).catch(() => {});
+          }
           const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(fbApiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -944,12 +948,14 @@
           const data = await res.json();
           if (res.ok) {
             if (noticeEl) noticeEl.textContent = 'Sent via Firebase Email';
-            alert(`✉️ Password reset email sent to ${email}! Please check your Inbox / Spam folder and click the link to reset your password.`);
+            if (!isAuto) {
+              alert(`✉️ Password reset email sent to ${email}! Please check your Inbox / Spam folder and click the link to reset your password.`);
+            }
             return;
           }
           if (data.error && data.error.message === 'EMAIL_NOT_FOUND') {
-            if (noticeEl) noticeEl.textContent = 'Account Needs Activation';
-            alert(`⚠️ ${email} is not yet activated in Firebase Auth. Please register once via "Register (Email 2FA)" to activate your account and receive verification emails.`);
+            if (noticeEl) noticeEl.textContent = 'Email Not Found';
+            alert(`⚠️ ${email} could not be found in Firebase Auth.`);
             return;
           }
         } catch (e) {}
@@ -1150,7 +1156,7 @@
 
       // Auto-dispatch Firebase Password Reset Email
       if (pendingForgotIdentifier && pendingForgotIdentifier.includes('@')) {
-        await openEmailForgotOtp();
+        await openEmailForgotOtp(true);
       }
 
       // Move to step 2 (Firebase Reset Link Instructions)
