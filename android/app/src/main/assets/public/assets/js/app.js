@@ -28,7 +28,7 @@ const defaultCommunityBroadcasts = [
     likes: 42,
     liked: false,
     comments: [
-      { author: "Vivek Tiwari", text: "Proud moment for all Navodayans! Looking forward to 13th Dec 2026." },
+      { author: "Vivek Tiwari", text: "Proud moment for all Navodayans! Heartiest congratulations on a grand 4th Annual Meet 2026." },
       { author: "Dr. Jai Krishna Mishra", text: "Heartiest congratulations and best wishes to the entire JNV Gauriganj family." }
     ]
   },
@@ -257,7 +257,7 @@ const defaultData = {
       initials: "BSR",
       photo: null,
       respectCount: 220,
-      message: "नवोदय का प्रांगण केवल ज्ञानार्जन का केंद्र नहीं, बल्कि चरित्र, बंधुत्व और राष्ट्र-निर्माण की पावन तपोभूमि है। जेएनवी गौरीगंज के विद्यार्थियों ने हर क्षेत्र में जो कीर्तिमान स्थापित किए हैं, उन पर मुझे गर्व है। अपनी जड़ों, गुरुजनों और नवोदय के संस्कारों को सदैव हृदय में संजोकर रखें। चतुर्थ महासम्मेलन के सफल आयोजन हेतु सभी प्रिय पूर्व छात्रों को मेरा असीम शुभाशीष। हमीं नवोदय हों!",
+      message: "नवोदय का प्रांगण केवल ज्ञानार्जन का केंद्र नहीं, बल्कि चरित्र, बंधुत्व और राष्ट्र-निर्माण की पावन तपोभूमि है। जेएनवी गौरीगंज के विद्यार्थियों ने हर क्षेत्र में जो कीर्तिमान स्थापित किए हैं, उन पर मुझे गर्व है। अपनी जड़ों, गुरुजनों और नवोदय के संस्कारों को सदैव हृदय में संजोकर रखें। JNVGFamily पोर्टल पर आप सभी प्रिय पूर्व छात्रों का हार्दिक स्वागत है तथा चतुर्थ महासम्मेलन की भव्य सफलता पर असीम शुभाशीष। हमीं नवोदय हों!",
       specialNote: "Revered former Principal whose exemplary leadership, discipline, and educational vision shaped JNV Gauriganj during crucial formative years."
     },
     {
@@ -315,7 +315,7 @@ const defaultData = {
       initials: "SKC",
       photo: null,
       respectCount: 210,
-      message: "नवोदय सिर्फ एक विद्यालय नहीं, यह संस्कार और चरित्र निर्माण की पावन तपोभूमि है। हमारे विद्यार्थियों ने जब भी प्रयोगशाला के टेस्ट ट्यूब से निकलकर जीवन के कठिन मैदानों में कदम रखा, उन्होंने हमेशा सत्य और परिश्रम का परचम लहराया। 13 दिसंबर को चतुर्थ महासम्मेलन में अपने सभी प्रिय शिष्यों से मिलने की उत्कंठा है। सदा विजयी भव!",
+      message: "नवोदय सिर्फ एक विद्यालय नहीं, यह संस्कार और चरित्र निर्माण की पावन तपोभूमि है। हमारे विद्यार्थियों ने जब भी प्रयोगशाला के टेस्ट ट्यूब से निकलकर जीवन के कठिन मैदानों में कदम रखा, उन्होंने हमेशा सत्य और परिश्रम का परचम लहराया। JNVGFamily परिवार के इस डिजिटल मंच पर आप सभी प्रिय शिष्यों का हार्दिक स्वागत है। सदा विजयी भव!",
       specialNote: "Revered Chemistry Guru who mentored over 30 batches toward national medical & engineering excellence."
     },
     {
@@ -403,7 +403,7 @@ const defaultData = {
       initials: "PKS",
       photo: "assets/images/pk-singh.jpg",
       avatarImage: "assets/images/pk-singh.jpg",
-      message: "जवाहर नवोदय विद्यालय, गौरीगंज के गौरवशाली पूर्व छात्रों का परिसर में हार्दिक स्वागत है। 13 दिसंबर 2026 को आयोजित होने वाला यह चतुर्थ महासम्मेलन हमारे वर्तमान अध्ययनरत 550+ विद्यार्थियों के लिए जीवंत प्रेरणा बनेगा। आपका मार्गदर्शन और सहभागिता विद्यालय को नई ऊंचाइयों पर ले जाएगा।",
+      message: "जवाहर नवोदय विद्यालय, गौरीगंज के गौरवशाली पूर्व छात्रों का JNVGFamily पोर्टल पर हार्दिक स्वागत है। 13 दिसंबर 2026 को संपन्न चतुर्थ महासम्मेलन हमारे वर्तमान अध्ययनरत 550+ विद्यार्थियों के लिए जीवंत प्रेरणा बन गया। आपका मार्गदर्शन, स्नेह और सहभागिता विद्यालय को निरंतर नई ऊंचाइयों पर ले जाएगी।",
       specialNote: "Leading current campus digital infrastructure and academic transformation."
     },
     {
@@ -420,7 +420,7 @@ const defaultData = {
       location: "Campus Staff Quarters, JNV Gauriganj",
       initials: "NNT",
       photo: null,
-      message: "विद्यालय की सबसे बड़ी पूंजी उसके द्वारा गढ़े गए नागरिक हैं। पूर्व छात्रों का यह एकजुट संगठन वर्तमान पीढ़ी के लिए एक मजबूत पुल है। हम सभी शिक्षकगण चतुर्थ सम्मेलन में आपके स्वागत के लिए सज्ज हैं।",
+      message: "विद्यालय की सबसे बड़ी पूंजी उसके द्वारा गढ़े गए नागरिक हैं। पूर्व छात्रों का यह एकजुट संगठन वर्तमान पीढ़ी के लिए एक मजबूत पुल है। JNVGFamily मंच पर आप सभी गौरवशाली पूर्व छात्रों का हार्दिक अभिनंदन एवं शुभकामनाएं।",
       specialNote: "Spearheading board examination academic excellence and student counseling."
     },
     {
@@ -437,7 +437,7 @@ const defaultData = {
       location: "JNV Gauriganj Campus",
       initials: "SKS",
       photo: null,
-      message: "पूर्व छात्र प्रकोष्ठ (Alumni Cell) के माध्यम से हम विद्यालय के पूर्व और वर्तमान छात्रों के बीच सतत संवाद स्थापित कर रहे हैं। 13 दिसंबर 2026 को आयोजित चतुर्थ वार्षिक सम्मेलन में आप सभी पूर्व विद्यार्थियों का सस्नेह स्वागत है।",
+      message: "पूर्व छात्र प्रकोष्ठ (Alumni Cell) के माध्यम से हम विद्यालय के पूर्व और वर्तमान छात्रों के बीच सतत संवाद स्थापित कर रहे हैं। JNVGFamily वेबसाइट पर आप सभी पूर्व विद्यार्थियों का सस्नेह स्वागत है एवं चतुर्थ वार्षिक सम्मेलन को सफल बनाने हेतु हार्दिक आभार।",
       specialNote: "Direct campus liaison officer for 4th Annual Mega Meet arrangements."
     },
     {
@@ -475,7 +475,7 @@ const defaultData = {
       initials: "AY",
       photo: "assets/images/arpana-yadav.jpg",
       respectCount: 198,
-      message: "कहाँ हो भाई सब? 4th Annual Meet 2026 में सभी विद्यार्थियों से मिलने का बेसब्री से इंतज़ार है। खूब तरक्की करो और नवोदय का नाम रोशन करो!",
+      message: "मेरे प्यारे विद्यार्थियों, JNVGFamily परिवार में आप सभी का स्नेहपूर्ण स्वागत है! 4th Annual Meet 2026 की मधुर स्मृतियाँ देखकर हृदय गदगद हो गया। खूब तरक्की करो और हमेशा नवोदय का नाम रोशन करो!",
       specialNote: "Revered English Faculty & Senior House Mother at JNV Gauriganj (1995–2016)."
     },
     {
@@ -492,7 +492,7 @@ const defaultData = {
       location: "Gauriganj, Amethi",
       initials: "RAR",
       photo: null,
-      message: "रात को हॉस्टल में जब बच्चे घर की याद में रोते थे, तब उन्हें अपने बच्चे की तरह संभालना मेरा फर्ज था। आज आप सब बड़े अफसर, डॉक्टर, इंजीनियर और लीडर बन गए हैं। मेरे लिए इससे बड़ा कोई धन नहीं। 13 दिसंबर को सबको गले लगाने का इंतजार है।",
+      message: "रात को हॉस्टल में जब बच्चे घर की याद में रोते थे, तब उन्हें अपने बच्चे की तरह संभालना मेरा फर्ज था। आज आप सब बड़े अफसर, डॉक्टर, इंजीनियर और लीडर बन गए हैं। मेरे लिए इससे बड़ा कोई धन नहीं। JNVGFamily पर आप सभी को देख कर मन बहुत प्रसन्न है—सदा खुश रहो!",
       specialNote: "Served 25 uninterrupted years taking caring fatherly responsibility for thousands of residential students."
     }
   ]
@@ -13055,7 +13055,7 @@ const DEFAULT_CHAT_MESSAGES = [
     recipientId: "usr-ashfaque-admin",
     recipientName: "JNVGFamily Alumni Desk",
     recipientBatch: 2005,
-    text: "सादर आशीष! 13 दिसंबर 2026 के महासम्मेलन हेतु विद्यालय प्रबंधन पूर्ण सहयोग के लिए तत्पर है। सभी पूर्व छात्रों का परिसर में हार्दिक स्वागत है।",
+    text: "सादर आशीष! 13 दिसंबर 2026 के महासम्मेलन को ऐतिहासिक एवं सफल बनाने हेतु सभी पूर्व छात्रों का हार्दिक आभार। JNVGFamily पोर्टल पर आपका स्वागत है।",
     timestamp: "Today, 11:30 AM",
     createdAt: Date.now() - 1800000,
     read: true
@@ -15334,7 +15334,7 @@ const INITIAL_AUDIT_LOGS = [
     badgeLabel: "Memory Wall",
     badgeColor: "purple",
     icon: "📢",
-    details: "Smt. Arpana Yadav (Senior English Faculty, 1995–2016) published blessing: 'कहाँ हो भाई सब? 4th Annual Meet में मिलने का बेसब्री से इंतज़ार है।'"
+    details: "Smt. Arpana Yadav (Senior English Faculty, 1995–2016) shared warm welcome & blessings on JNVGFamily."
   },
   {
     id: "log-seed-5",
