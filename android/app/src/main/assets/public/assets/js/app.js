@@ -8630,6 +8630,7 @@ function loadAppData() {
         });
         originalSavedDir.forEach(d => {
           if (!d) return;
+          if (d.id === 'alumni-175' || (d.email && d.email.toLowerCase() === 'ashfaque.ahmad15@gmail.com')) return;
           const exists = defaultDirectoryAlumni.some(def => 
             (def.id && d.id && def.id === d.id) ||
             (def.email && d.email && def.email.toLowerCase() === d.email.toLowerCase()) || 
