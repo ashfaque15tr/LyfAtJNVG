@@ -14859,7 +14859,7 @@ window.setProfileAvatarPreview = setProfileAvatarPreview;
 
 // Universal Compatibility Aliases for Web & Native Mobile App
 window.openPosterModal = function() {
-  openImageModal('assets/images/alumni-meet-2026.png', '4th Annual Alumni Meet 2026 Official Invitation');
+  openImageModal('assets/images/alumni-meet-2026.png', '4th Annual Alumni Meet 2026 Commemorative Poster');
 };
 window.openDonorsBoardModal = function() {
   openImageModal('assets/images/donors-board.jpg', 'PM Shri JNV Amethi Vidyalaya Donor Board');
