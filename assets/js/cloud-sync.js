@@ -746,6 +746,9 @@ const AlumniCloudSync = (() => {
       if (typeof saveAppData === 'function') saveAppData();
       if (isApproved && window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function' && AppState && AppState.directory) {
         window.AlumniStorageEngine.buildCacheIndexes(AppState.directory);
+        if (typeof window !== 'undefined') window._dirCacheLen = AppState.directory.length;
+      } else if (isApproved && typeof window !== 'undefined') {
+        window._dirCacheLen = -1;
       }
       const curTab = (typeof AppState !== 'undefined' && AppState.activeTab) || 'home';
       if (typeof updateQueueBadges === 'function') updateQueueBadges();

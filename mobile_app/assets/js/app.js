@@ -7816,6 +7816,54 @@ const defaultDirectoryAlumni = [
     "bio": "Student • Batch of 2015 (Nilgiri House)."
   },
   {
+    "id": "dir-reg-ashish-2019",
+    "name": "Ashish Kumar Gupta",
+    "initials": "AK",
+    "batch": 2019,
+    "house": "Aravali",
+    "role": "Alumnus",
+    "location": "India",
+    "domain": "Technology",
+    "email": "ashishkumargupta121888@gmail.com",
+    "badge": "Aravali",
+    "tag": "Alumnus",
+    "verified": true,
+    "claimed": true,
+    "bio": "Alumnus • Batch of 2019 (Aravali House)."
+  },
+  {
+    "id": "dir-reg-dryadav-2006",
+    "name": "Dr D R YADAV",
+    "initials": "DY",
+    "batch": 2006,
+    "house": "Aravali",
+    "role": "Doctor / Medical",
+    "location": "India",
+    "domain": "Healthcare",
+    "email": "dayaramyadav48@gmail.com",
+    "badge": "Aravali",
+    "tag": "Alumnus",
+    "verified": true,
+    "claimed": true,
+    "bio": "Doctor / Alumnus • Batch of 2006."
+  },
+  {
+    "id": "dir-reg-vatsala-2002",
+    "name": "Vatsala Shukla",
+    "initials": "VS",
+    "batch": 2002,
+    "house": "Aravali",
+    "role": "Alumnus",
+    "location": "India",
+    "domain": "General",
+    "email": "vatsala.kv@gmail.com",
+    "badge": "Aravali",
+    "tag": "Alumnus",
+    "verified": true,
+    "claimed": true,
+    "bio": "Alumnus • Batch of 2002."
+  },
+  {
     "id": "alumni-487",
     "name": "Digvijay Mishra",
     "initials": "DM",
@@ -10615,7 +10663,10 @@ function approveRegistration(regId) {
         AppState.directory.unshift(newDirectoryEntry);
       }
     } else {
-      const existsInDir = AppState.directory.some(d => (d.name || '').toLowerCase() === (reg.name || '').toLowerCase());
+      const existsInDir = AppState.directory.some(d =>
+        (reg.email && d.email && d.email.toLowerCase() === reg.email.toLowerCase()) ||
+        ((d.name || '').toLowerCase() === (reg.name || '').toLowerCase() && String(d.batch || '') === String(reg.batch || ''))
+      );
       if (!existsInDir) {
         AppState.directory.unshift(newDirectoryEntry);
       }
@@ -10623,6 +10674,10 @@ function approveRegistration(regId) {
   }
 
   AppState.pendingRegistrations.splice(index, 1);
+  if (window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function') {
+    window.AlumniStorageEngine.buildCacheIndexes(AppState.directory || []);
+  }
+  if (typeof window !== 'undefined') window._dirCacheLen = (AppState.directory || []).length;
   saveAppData();
 
   // Broadcast real-time approval to CloudSync network
@@ -10842,9 +10897,9 @@ function renderDirectory(append = false) {
 
   if (typeof populateBatchFilterOptions === 'function') populateBatchFilterOptions();
   if (typeof renderBatchLeaderboard === 'function') renderBatchLeaderboard();
-  if (typeof window !== 'undefined' && !window._dirCacheBuilt && window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function') {
+  if (typeof window !== 'undefined' && window._dirCacheLen !== (AppState.directory || []).length && window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function') {
     window.AlumniStorageEngine.buildCacheIndexes(AppState.directory || []);
-    window._dirCacheBuilt = true;
+    window._dirCacheLen = (AppState.directory || []).length;
   }
 
   const q = (document.getElementById('dirSearch') ? document.getElementById('dirSearch').value : '').trim();
