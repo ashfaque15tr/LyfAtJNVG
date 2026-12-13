@@ -1089,10 +1089,13 @@
 
       const registeredUser = res.user || userData;
 
-      // Sign up in Firebase Auth FIRST so broadcastRegistration has a valid auth token for Firebase RTDB
+      // Sign up (or sign in if already in Firebase Auth) FIRST so broadcastRegistration has a valid auth token for Firebase RTDB
       if (window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignUp === 'function' && userData.email) {
         try {
-          const fbRes = await window.AlumniCloudSync.firebaseSignUp(userData.email, pass);
+          let fbRes = await window.AlumniCloudSync.firebaseSignUp(userData.email, pass);
+          if (!fbRes.success && fbRes.error === 'EMAIL_EXISTS' && typeof window.AlumniCloudSync.firebaseSignIn === 'function') {
+            fbRes = await window.AlumniCloudSync.firebaseSignIn(userData.email, pass);
+          }
           if (fbRes.success && typeof window.AlumniCloudSync.firebaseSendEmailVerification === 'function') {
             await window.AlumniCloudSync.firebaseSendEmailVerification();
           }

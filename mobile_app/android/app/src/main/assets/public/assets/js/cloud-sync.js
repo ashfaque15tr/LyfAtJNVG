@@ -286,16 +286,28 @@ const AlumniCloudSync = (() => {
     }
   }
 
-  async function fbRead(path) {
+  async function fbRead(path, extraQuery = '') {
     try {
       let authQ = getFirebaseAuthQuery();
-      let qs = authQ ? `?${authQ}&t=${Date.now()}` : `?t=${Date.now()}`;
+      const parts = [];
+      if (extraQuery) parts.push(extraQuery);
+      if (authQ) parts.push(authQ);
+      else parts.push(`t=${Date.now()}`);
+      let qs = parts.length ? `?${parts.join('&')}` : '';
       let res = await fetch(`${FIREBASE_DB_URL}/${path}.json${qs}`);
       if (res.status === 401 && await firebaseRefreshIdToken()) {
         authQ = getFirebaseAuthQuery();
-        qs = authQ ? `?${authQ}&t=${Date.now()}` : `?t=${Date.now()}`;
+        const retryParts = [];
+        if (extraQuery) retryParts.push(extraQuery);
+        if (authQ) retryParts.push(authQ);
+        qs = retryParts.length ? `?${retryParts.join('&')}` : '';
         res = await fetch(`${FIREBASE_DB_URL}/${path}.json${qs}`);
       }
+      if (res.status === 401) {
+        if (typeof window !== 'undefined') window._jnvgCloudAuthExpired = true;
+        return null;
+      }
+      if (typeof window !== 'undefined') window._jnvgCloudAuthExpired = false;
       if (!res.ok) return null;
       return await res.json();
     } catch (err) {
@@ -735,14 +747,6 @@ const AlumniCloudSync = (() => {
       if (isApproved && window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function' && AppState && AppState.directory) {
         window.AlumniStorageEngine.buildCacheIndexes(AppState.directory);
       }
-      if (typeof logPlatformActivity === 'function') {
-        const uBatchStr = uBatch ? `Batch of ${uBatch}` : 'Alumnus';
-        const houseStr = u.house ? `${u.house} House` : 'Navodaya';
-        const actMsg = isApproved
-          ? `${u.name} (${uBatchStr}, ${houseStr}) updated/claimed verified alumni directory profile.`
-          : `${u.name} (${uBatchStr}, ${houseStr}) submitted a new registration awaiting Admin approval.`;
-        logPlatformActivity('REGISTRATION', u.name, actMsg, { batch: uBatch, house: u.house, email: cleanEmail });
-      }
       const curTab = (typeof AppState !== 'undefined' && AppState.activeTab) || 'home';
       if (typeof updateQueueBadges === 'function') updateQueueBadges();
       if (curTab === 'admin') {
@@ -848,10 +852,15 @@ const AlumniCloudSync = (() => {
         if (typeof localStorage !== 'undefined') {
           const key = 'JNVG_AUDIT_LOGS_V1';
           const logs = JSON.parse(localStorage.getItem(key) || '[]');
-          if (!logs.some(l => l.id === evt.payload.id)) {
-            logs.unshift(evt.payload);
-            localStorage.setItem(key, JSON.stringify(logs.slice(0, 200)));
-            if (typeof renderAuditLogs === 'function') renderAuditLogs();
+          const p = evt.payload;
+          const isDup = logs.some(l => l.id === p.id || (l.type === p.type && l.actor === p.actor && l.details === p.details));
+          if (!isDup) {
+            logs.unshift(p);
+            logs.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+            localStorage.setItem(key, JSON.stringify(logs.slice(0, 100)));
+            if (typeof AppState !== 'undefined' && AppState.activeTab === 'admin' && typeof renderAuditLogs === 'function') {
+              renderAuditLogs();
+            }
             return true;
           }
         }
@@ -917,13 +926,15 @@ const AlumniCloudSync = (() => {
     const [fbRegs, fbTeachers, fbLogs, ntfyEvents] = await Promise.all([
       fbRead('registrations'),
       fbRead('teachers'),
-      fbRead('audit_logs'),
+      fbRead('audit_logs', 'orderBy=%22%24key%22&limitToLast=15'),
       pollTopic(REG_TOPIC, 'all')
     ]);
     let anyChanged = false;
+    const fbRegEmails = new Set();
 
     if (fbRegs && typeof fbRegs === 'object') {
       Object.values(fbRegs).filter(Boolean).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0)).forEach(evt => {
+        if (evt.payload && evt.payload.email) fbRegEmails.add(String(evt.payload.email).toLowerCase());
         if (applyRegEvent(evt)) anyChanged = true;
       });
     }
@@ -933,11 +944,15 @@ const AlumniCloudSync = (() => {
       });
     }
     if (fbLogs && typeof fbLogs === 'object') {
-      Object.values(fbLogs).filter(Boolean).forEach(evt => {
+      Object.values(fbLogs).filter(Boolean).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0)).forEach(evt => {
         if (applyRegEvent(evt)) anyChanged = true;
       });
     }
     ntfyEvents.forEach(evt => {
+      // Do not let stale ntfy events overwrite authoritative Firebase RTDB registration state
+      if ((evt.type === 'REGISTRATION_SUBMITTED' || evt.type === 'REGISTRATION_APPROVED') && evt.payload && evt.payload.email && fbRegEmails.has(String(evt.payload.email).toLowerCase())) {
+        return;
+      }
       if (applyRegEvent(evt)) anyChanged = true;
     });
     if (anyChanged) {

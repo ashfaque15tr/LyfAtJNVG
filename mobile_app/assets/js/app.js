@@ -10312,7 +10312,7 @@ function handleRegistrationSubmit(e) {
   if (typeof renderTeachers === 'function') renderTeachers('all');
 }
 
-function handleVerifyIndexOtp(e) {
+async function handleVerifyIndexOtp(e) {
   e.preventDefault();
   const enteredOtp = (document.getElementById('indexOtpInput').value || '').trim();
   const errEl = document.getElementById('indexOtpError');
@@ -10402,9 +10402,18 @@ function handleVerifyIndexOtp(e) {
   }
 
   try {
+    if (window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignUp === 'function' && email && password) {
+      let fbRes = await window.AlumniCloudSync.firebaseSignUp(email, password);
+      if (!fbRes.success && fbRes.error === 'EMAIL_EXISTS' && typeof window.AlumniCloudSync.firebaseSignIn === 'function') {
+        fbRes = await window.AlumniCloudSync.firebaseSignIn(email, password);
+      }
+      if (fbRes.success && typeof window.AlumniCloudSync.firebaseSendEmailVerification === 'function') {
+        await window.AlumniCloudSync.firebaseSendEmailVerification();
+      }
+    }
     const syncUser = registeredUser || { ...newReg };
     if (window.AlumniCloudSync && typeof window.AlumniCloudSync.broadcastRegistration === 'function') {
-      window.AlumniCloudSync.broadcastRegistration(syncUser);
+      await window.AlumniCloudSync.broadcastRegistration(syncUser);
     }
   } catch(e) {}
 
@@ -10427,12 +10436,16 @@ function renderAdminRegistrations() {
   const container = document.getElementById('adminRegistrationsList');
   if (!container) return;
 
+  const authNotice = (typeof window !== 'undefined' && window._jnvgCloudAuthExpired)
+    ? `<div class="mb-3 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs flex items-center justify-between gap-2"><span>🔒 Cloud Sync session expired — please <a href="login.html" class="underline font-bold text-white">sign in again</a> to fetch the latest pending registrations from Firebase.</span></div>`
+    : '';
+
   if (!AppState.pendingRegistrations || AppState.pendingRegistrations.length === 0) {
-    container.innerHTML = `<div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center text-slate-400 text-xs">✓ No pending registrations. All alumni membership requests have been reviewed.</div>`;
+    container.innerHTML = authNotice + `<div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center text-slate-400 text-xs">✓ No pending registrations. All alumni membership requests have been reviewed.</div>`;
     return;
   }
 
-  container.innerHTML = '';
+  container.innerHTML = authNotice;
   AppState.pendingRegistrations.forEach((reg, idx) => {
     if (!reg.id) {
       reg.id = 'reg-' + (reg.email ? reg.email.replace(/[^a-z0-9]/gi, '_') : Date.now() + '-' + idx);
@@ -15383,8 +15396,18 @@ function getAuditLogs() {
             existingKeys.add(key);
           }
         });
-        parsed.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        return parsed.slice(0, 10);
+        parsed.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+        const seenSig = new Set();
+        const deduped = [];
+        for (const l of parsed) {
+          if (!l) continue;
+          const sig = `${l.type || ''}|${l.actor || ''}|${l.details || ''}`;
+          if (seenSig.has(sig)) continue;
+          seenSig.add(sig);
+          deduped.push(l);
+          if (deduped.length >= 10) break;
+        }
+        return deduped;
       }
     }
   } catch (e) {
