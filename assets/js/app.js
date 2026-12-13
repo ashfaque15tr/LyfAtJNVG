@@ -3150,21 +3150,6 @@ const defaultDirectoryAlumni = [
     "bio": "Business at Not yet • Batch of 2001 (Aravali House)."
   },
   {
-    "id": "alumni-175",
-    "name": "Ashfaque Ahmad",
-    "initials": "AA",
-    "batch": 2003,
-    "house": "Nilgiri",
-    "role": "Software Architect",
-    "location": "Sultanpur",
-    "domain": "Technology",
-    "email": "ashfaque.ahmad15@gmail.com",
-    "phone": "9972868674",
-    "badge": "Nilgiri",
-    "tag": "Alumnus",
-    "bio": "Software Architect at CSG International • Batch of 2003 (Nilgiri House)."
-  },
-  {
     "id": "alumni-176",
     "name": "Satyarshi Mishra",
     "initials": "SM",
@@ -8812,9 +8797,6 @@ function saveAppData() {
 function switchTab(tabId) {
   if (tabId === 'memories') tabId = 'gallery';
   AppState.activeTab = tabId;
-  if (typeof window !== 'undefined' && window.AlumniCloudSync && typeof window.AlumniCloudSync.syncAll === 'function') {
-    window.AlumniCloudSync.syncAll();
-  }
   
   document.querySelectorAll('.tab-content').forEach(el => {
     el.classList.add('hidden');
@@ -8856,21 +8838,28 @@ function switchTab(tabId) {
   } else if (tabId === 'teachers') {
     renderTeachers();
   } else if (tabId === 'directory') {
-    if (typeof syncRegisteredUsersToDirectory === 'function') syncRegisteredUsersToDirectory();
     renderDirectory();
-    renderBatchLeaderboard();
   } else if (tabId === 'notable') {
     renderNotableMessages();
     renderNotableAlumni(currentNotableFilter);
   } else if (tabId === 'admin') {
+    if (typeof renderAdminRegistrations === 'function') renderAdminRegistrations();
     renderAdminQueue();
     renderAdminHelpDeskQueue();
     renderAdminSuggestionsList();
     renderRoleGovernanceList();
     renderAuditLogs();
+    if (typeof updateQueueBadges === 'function') updateQueueBadges();
   }
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  // Defer background cloud sync so tab switch paints instantaneously
+  if (typeof window !== 'undefined' && window.AlumniCloudSync && typeof window.AlumniCloudSync.syncAll === 'function') {
+    setTimeout(() => {
+      window.AlumniCloudSync.syncAll();
+    }, 150);
+  }
 }
 
 // 2. Real User Session & Role-Based Access Engine
@@ -10412,12 +10401,9 @@ function handleVerifyIndexOtp(e) {
   }
 
   try {
-    const syncUser = registeredUser || { ...newReg, password: password || 'password123' };
+    const syncUser = registeredUser || { ...newReg };
     if (window.AlumniCloudSync && typeof window.AlumniCloudSync.broadcastRegistration === 'function') {
       window.AlumniCloudSync.broadcastRegistration(syncUser);
-    }
-    if (window.AlumniCloudSync && typeof window.AlumniCloudSync.broadcastApproval === 'function') {
-      window.AlumniCloudSync.broadcastApproval(syncUser);
     }
   } catch(e) {}
 
@@ -10842,8 +10828,9 @@ function renderDirectory(append = false) {
 
   if (typeof populateBatchFilterOptions === 'function') populateBatchFilterOptions();
   if (typeof renderBatchLeaderboard === 'function') renderBatchLeaderboard();
-  if (window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function') {
+  if (typeof window !== 'undefined' && !window._dirCacheBuilt && window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function') {
     window.AlumniStorageEngine.buildCacheIndexes(AppState.directory || []);
+    window._dirCacheBuilt = true;
   }
 
   const q = (document.getElementById('dirSearch') ? document.getElementById('dirSearch').value : '').trim();
@@ -11962,14 +11949,28 @@ function renderAdminQueue() {
 }
 
 function updateQueueBadges() {
-  const contentCount = AppState.queueItems.length;
-  const regCount = AppState.pendingRegistrations.length;
+  const contentCount = (AppState.queueItems || []).length;
+  const regCount = (AppState.pendingRegistrations || []).length;
   const countBadge = document.getElementById('queueBadgeCount');
   const countText = document.getElementById('pendingQueueCountText');
   const regCountText = document.getElementById('pendingRegCountText');
   if (countBadge) countBadge.textContent = contentCount + regCount;
   if (countText) countText.textContent = `${contentCount} Pending Items`;
   if (regCountText) regCountText.textContent = `${regCount} Pending Approval${regCount === 1 ? '' : 's'}`;
+
+  // Show/hide top Admin Pending Approval Alert Banner for Admin / Host
+  const banner = document.getElementById('adminPendingAlertBanner');
+  const bannerCount = document.getElementById('adminPendingAlertCount');
+  if (banner) {
+    const cur = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+    const isAdminOrHost = cur && (cur.role === 'admin' || cur.role === 'super_admin' || cur.role === 'host' || cur.role === 'batch_admin');
+    if (isAdminOrHost && regCount > 0) {
+      if (bannerCount) bannerCount.textContent = regCount;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
 }
 
 // 15B. Admin Sahayata & Grievance Help Desk Queue

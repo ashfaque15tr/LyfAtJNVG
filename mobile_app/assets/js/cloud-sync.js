@@ -595,9 +595,9 @@ const AlumniCloudSync = (() => {
         name: u.name.trim(),
         batch: uBatch,
         house: u.house || 'Aravali',
-        role: isTeacher ? 'teacher' : (u.role || 'member'),
-        roleTitle: isTeacher ? 'Revered Faculty Member' : (u.roleTitle || 'Verified Alumnus'),
-        status: 'approved',
+        role: isApproved ? (isTeacher ? 'teacher' : (u.role || 'member')) : (isTeacher ? 'unverified_teacher' : 'unverified'),
+        roleTitle: isApproved ? (isTeacher ? 'Revered Faculty Member' : (u.roleTitle || 'Verified Alumnus')) : 'Pending Admin Approval',
+        status: isApproved ? 'approved' : 'pending',
         city: u.city || 'India',
         profession: u.profession || (isTeacher ? 'Faculty' : 'Alumnus'),
         domain: u.domain || (isTeacher ? 'Academics' : 'General'),
@@ -610,7 +610,12 @@ const AlumniCloudSync = (() => {
       allUsers.push(existingUser);
       changed = true;
     } else {
-      if (isApproved && existingUser.status !== 'approved') { existingUser.status = 'approved'; changed = true; }
+      if (isApproved && existingUser.status !== 'approved') {
+        existingUser.status = 'approved';
+        if (existingUser.role === 'unverified') existingUser.role = 'member';
+        if (existingUser.role === 'unverified_teacher') existingUser.role = 'teacher';
+        changed = true;
+      }
       if (u.name && u.name.trim() !== existingUser.name) { existingUser.name = u.name.trim(); changed = true; }
       if (u.house && u.house !== existingUser.house) { existingUser.house = u.house; changed = true; }
       if (u.city && u.city !== existingUser.city) { existingUser.city = u.city; changed = true; }
@@ -627,7 +632,7 @@ const AlumniCloudSync = (() => {
       saveAllUsers(allUsers);
     }
 
-    if (typeof AppState !== 'undefined' && Array.isArray(AppState.directory) && !isTeacher) {
+    if (isApproved && typeof AppState !== 'undefined' && Array.isArray(AppState.directory) && !isTeacher) {
       let existingDir = null;
       if (u.claimedDirectoryId) {
         existingDir = AppState.directory.find(d => String(d.id) === String(u.claimedDirectoryId));
@@ -676,7 +681,7 @@ const AlumniCloudSync = (() => {
       }
     }
 
-    if (isTeacher && typeof AppState !== 'undefined' && Array.isArray(AppState.teachers)) {
+    if (isApproved && isTeacher && typeof AppState !== 'undefined' && Array.isArray(AppState.teachers)) {
       const existingTch = AppState.teachers.find(t =>
         (u.claimedTeacherId && String(t.id) === String(u.claimedTeacherId)) ||
         (cleanEmail && t.email && t.email.toLowerCase() === cleanEmail) ||
@@ -693,34 +698,62 @@ const AlumniCloudSync = (() => {
       }
     }
 
-    if (typeof AppState !== 'undefined' && Array.isArray(AppState.pendingRegistrations)) {
+    if (typeof AppState !== 'undefined') {
+      if (!Array.isArray(AppState.pendingRegistrations)) AppState.pendingRegistrations = [];
       const pIdx = AppState.pendingRegistrations.findIndex(p =>
         (cleanEmail && (p.email || '').toLowerCase() === cleanEmail) ||
         (cleanPhone && cleanPhone.length === 10 && (p.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone)
       );
-      if (pIdx !== -1) {
-        AppState.pendingRegistrations.splice(pIdx, 1);
+      if (isApproved) {
+        if (pIdx !== -1) {
+          AppState.pendingRegistrations.splice(pIdx, 1);
+          changed = true;
+        }
+      } else if (pIdx === -1) {
+        AppState.pendingRegistrations.unshift({
+          id: u.id || `reg-${Date.now()}`,
+          name: u.name.trim(),
+          email: cleanEmail,
+          phone: u.phone || '',
+          batch: uBatch,
+          house: u.house || 'Aravali',
+          role: u.profession || (isTeacher ? 'Faculty' : 'Alumnus'),
+          city: u.city || 'India',
+          domain: u.domain || (isTeacher ? 'Academics' : 'General'),
+          isTeacher: isTeacher,
+          claimedDirectoryId: u.claimedDirectoryId || null,
+          claimedTeacherId: u.claimedTeacherId || null,
+          date: u.date || (new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' (Cloud Synced)'),
+          status: 'pending'
+        });
         changed = true;
       }
     }
 
     if (changed) {
       if (typeof saveAppData === 'function') saveAppData();
-      if (window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function' && AppState && AppState.directory) {
+      if (isApproved && window.AlumniStorageEngine && typeof window.AlumniStorageEngine.buildCacheIndexes === 'function' && AppState && AppState.directory) {
         window.AlumniStorageEngine.buildCacheIndexes(AppState.directory);
       }
       if (typeof logPlatformActivity === 'function') {
         const uBatchStr = uBatch ? `Batch of ${uBatch}` : 'Alumnus';
         const houseStr = u.house ? `${u.house} House` : 'Navodaya';
-        logPlatformActivity('REGISTRATION', u.name, `${u.name} (${uBatchStr}, ${houseStr}) updated/claimed verified alumni directory profile.`, { batch: uBatch, house: u.house, email: cleanEmail });
+        const actMsg = isApproved
+          ? `${u.name} (${uBatchStr}, ${houseStr}) updated/claimed verified alumni directory profile.`
+          : `${u.name} (${uBatchStr}, ${houseStr}) submitted a new registration awaiting Admin approval.`;
+        logPlatformActivity('REGISTRATION', u.name, actMsg, { batch: uBatch, house: u.house, email: cleanEmail });
       }
-      if (typeof renderAdminRegistrations === 'function') renderAdminRegistrations();
-      if (typeof renderAdminQueue === 'function') renderAdminQueue();
-      if (typeof renderDirectory === 'function') renderDirectory();
-      if (typeof renderTeachers === 'function') renderTeachers();
-      if (typeof renderBatchLeaderboard === 'function') renderBatchLeaderboard();
-      if (typeof renderAuditLogs === 'function') renderAuditLogs();
+      const curTab = (typeof AppState !== 'undefined' && AppState.activeTab) || 'home';
       if (typeof updateQueueBadges === 'function') updateQueueBadges();
+      if (curTab === 'admin') {
+        if (typeof renderAdminRegistrations === 'function') renderAdminRegistrations();
+        if (typeof renderAdminQueue === 'function') renderAdminQueue();
+        if (typeof renderAuditLogs === 'function') renderAuditLogs();
+      } else if (curTab === 'directory' && isApproved) {
+        if (typeof renderDirectory === 'function') renderDirectory();
+      } else if (curTab === 'teachers' && isApproved) {
+        if (typeof renderTeachers === 'function') renderTeachers();
+      }
     }
 
     return changed;

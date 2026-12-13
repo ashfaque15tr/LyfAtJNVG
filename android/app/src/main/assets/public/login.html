@@ -1040,7 +1040,7 @@
     }
 
     // --- Registration Initiation: Dispatches 2FA SMS to Mobile ---
-    function handleFormRegister(e) {
+    async function handleFormRegister(e) {
       e.preventDefault();
       const pass = document.getElementById('regPassword').value;
       const conf = document.getElementById('regConfirmPassword').value;
@@ -1078,9 +1078,7 @@
         message: guruMessage || undefined,
         password: pass,
         confirmPassword: conf,
-        role: isTeacher ? 'teacher' : 'member',
-        roleTitle: isTeacher ? 'Revered Faculty Member' : 'Verified Alumni Member',
-        status: 'approved'
+        autoApprove: false
       };
 
       const res = (typeof registerAlumni === 'function') ? registerAlumni(userData) : { success: true, user: userData };
@@ -1090,22 +1088,27 @@
       }
 
       const registeredUser = res.user || userData;
-      registeredUser.status = 'approved';
-      registeredUser.role = isTeacher ? 'teacher' : 'member';
+
+      // Sign up in Firebase Auth FIRST so broadcastRegistration has a valid auth token for Firebase RTDB
+      if (window.AlumniCloudSync && typeof window.AlumniCloudSync.firebaseSignUp === 'function' && userData.email) {
+        try {
+          const fbRes = await window.AlumniCloudSync.firebaseSignUp(userData.email, pass);
+          if (fbRes.success && typeof window.AlumniCloudSync.firebaseSendEmailVerification === 'function') {
+            await window.AlumniCloudSync.firebaseSendEmailVerification();
+          }
+        } catch (err) {}
+      }
 
       if (window.AlumniCloudSync && typeof window.AlumniCloudSync.broadcastRegistration === 'function') {
-        window.AlumniCloudSync.broadcastRegistration(registeredUser);
-      }
-      if (window.AlumniCloudSync && typeof window.AlumniCloudSync.broadcastApproval === 'function') {
-        window.AlumniCloudSync.broadcastApproval(registeredUser);
+        await window.AlumniCloudSync.broadcastRegistration(registeredUser);
       }
 
       setCurrentUser(registeredUser, true);
 
-      showAlert(`🎉 Registration successful! Welcome ${registeredUser.name}. Entering portal...`, true);
+      showAlert(`⏳ Registration submitted for <strong>${registeredUser.name}</strong>! Your account is awaiting Super Admin / Event Host approval. Please also check your email for verification.`, true);
       setTimeout(() => {
         window.location.href = 'index.html';
-      }, 1000);
+      }, 1500);
     }
 
     function closeRegOtpModal() {
