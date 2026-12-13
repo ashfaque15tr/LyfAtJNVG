@@ -1442,11 +1442,11 @@ assert(freshMobIndex.includes('grid-cols-4 gap-1.5 sm:gap-2'), 'mobile_app/index
 assert(freshAppJs.includes('feed-card') && freshAppJs.includes('max-w-full overflow-hidden'), 'Feed cards enforce max-w-full overflow containment');
 assert(freshAppJs.includes('dir-card') && freshAppJs.includes('max-w-full overflow-hidden'), 'Directory cards enforce max-w-full overflow containment');
 
-// 5. Version Code & Name Increment for Google Play Store (Release 14 / 1.0.12)
+// 5. Version Code & Name Increment for Google Play Store (Release 15 / 1.0.13)
 const rootGradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
 const mobGradle = fs.readFileSync(path.join(rootDir, 'mobile_app', 'android', 'app', 'build.gradle'), 'utf8');
-assert(rootGradle.includes('versionCode 14') && rootGradle.includes('versionName "1.0.12"'), 'android/app/build.gradle configured with versionCode 14 (v1.0.12)');
-assert(mobGradle.includes('versionCode 14') && mobGradle.includes('versionName "1.0.12"'), 'mobile_app/android/app/build.gradle configured with versionCode 14 (v1.0.12)');
+assert(rootGradle.includes('versionCode 15') && rootGradle.includes('versionName "1.0.13"'), 'android/app/build.gradle configured with versionCode 15 (v1.0.13)');
+assert(mobGradle.includes('versionCode 15') && mobGradle.includes('versionName "1.0.13"'), 'mobile_app/android/app/build.gradle configured with versionCode 15 (v1.0.13)');
 
 // ----------------------------------------------------
 // TEST SUITE 29: UNIVERSAL ACTIVITY SYNC & MIDNIGHT COUNTDOWN
