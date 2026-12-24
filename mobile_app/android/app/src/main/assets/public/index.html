@@ -1138,6 +1138,50 @@
             </form>
           </div>
 
+          <!-- Official Vidyalaya Donors Board Summary (Institutional & Alumni Grants) -->
+          <div class="bg-gradient-to-r from-amber-950/30 via-slate-900 to-slate-900 border border-amber-500/40 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-amber-500/20 pb-4">
+              <div>
+                <span class="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold uppercase tracking-wider">PM SHRI JNV Gauriganj, Amethi • Official Campus Record</span>
+                <h3 class="text-lg sm:text-xl font-bold font-cinzel text-white mt-1">🏛️ Vidyalaya Donors Board &amp; Institutional Contributions</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Documented alumni, CSR, and District Administration infrastructure grants installed at our Vidyalaya campus.</p>
+              </div>
+              <button onclick="switchTab('notable')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex-shrink-0 transition shadow">
+                View Full Donors Board →
+              </button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div class="lg:col-span-5 cursor-pointer group" onclick="openImageModal('assets/images/donors-board.jpg', 'PM Shri School Jawahar Navodaya Vidyalaya, Gauriganj, Amethi — Official Donors Board')">
+                <div class="rounded-2xl overflow-hidden border border-amber-500/50 bg-slate-950 p-1.5">
+                  <img src="assets/images/donors-board.jpg" alt="Updated PM Shri JNV Gauriganj Donors Board" class="w-full h-auto rounded-xl object-contain group-hover:scale-[1.02] transition duration-300">
+                </div>
+                <p class="text-[11px] text-amber-300 font-semibold text-center mt-1.5">🔍 Click plaque to enlarge</p>
+              </div>
+              <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-amber-500/30 space-y-1">
+                  <span class="text-[10px] font-bold text-amber-300 uppercase">1. Alumni Grant (1987–94 &amp; 1996–03)</span>
+                  <p class="font-bold text-white">Shri Vivek Tiwari &amp; Shri Ratnesh Tiwari</p>
+                  <p class="text-[11px] text-slate-400">125 KVA Kirloskar Genset (₹13,00,000/-), Earth Filling (₹96,000/-), Cricket Trophy (₹54,000/-)</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-amber-500/30 space-y-1">
+                  <span class="text-[10px] font-bold text-amber-300 uppercase">2. Alumni Grant (1987–94 Batch)</span>
+                  <p class="font-bold text-white">Shri Rama Shankar Yadav</p>
+                  <p class="text-[11px] text-slate-400">Cement Benches (08 Nos.) for campus seating</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-500/30 space-y-1">
+                  <span class="text-[10px] font-bold text-emerald-300 uppercase">3. CSR Infrastructure Grant</span>
+                  <p class="font-bold text-white">ACC Adani Foundation</p>
+                  <p class="text-[11px] text-slate-400">Mini Stadium (3 sets) — <strong class="text-emerald-400">₹25,00,000/-</strong></p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-sky-500/30 space-y-1">
+                  <span class="text-[10px] font-bold text-sky-300 uppercase">4. District Administration Grant</span>
+                  <p class="font-bold text-white">District Magistrate, Amethi (U.P.)</p>
+                  <p class="text-[11px] text-slate-400">Astronomy Lab (₹16.95L), Junior Maths &amp; Science Labs (₹13.23L each), Ceiling Fans (₹21.92L) &amp; High Mast Light</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Batch-wise Contribution Ledger (Restricted to Super Admin, 1996 Host Admin, and Moderator) -->
           <div id="contributionLedgerSection" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8">
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
@@ -1433,8 +1477,8 @@
               </div>
               <div>
                 <span class="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold uppercase tracking-wider">Official Vidyalaya Record • आधिकारिक विद्यालय पट्ट</span>
-                <h3 class="text-lg sm:text-xl font-bold font-cinzel text-white mt-0.5">PM SHRI JAWAHAR NAVODAYA VIDYALAYA, DISTRICT- AMETHI</h3>
-                <span class="text-xs text-amber-300 font-semibold tracking-wide">DONOR'S BOARD (सम्मानित दानदाता पट्ट)</span>
+                <h3 class="text-lg sm:text-xl font-bold font-cinzel text-white mt-0.5">PM SHRI SCHOOL JAWAHAR NAVODAYA VIDYALAYA, GAURIGANJ, AMETHI, U.P.</h3>
+                <span class="text-xs text-amber-300 font-semibold tracking-wide">DONORS BOARD (सम्मानित दानदाता पट्ट)</span>
               </div>
             </div>
             <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5">
@@ -1446,86 +1490,46 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- Left: Authentic Plaque Image Directly Readable Without Clicking -->
             <div class="lg:col-span-6 flex flex-col items-center">
-              <div class="relative rounded-2xl overflow-hidden border-2 border-amber-500/60 shadow-2xl w-full bg-slate-950 p-2 cursor-pointer group" onclick="openImageModal('assets/images/donors-board.jpg', 'PM Shri Jawahar Navodaya Vidyalaya, District- Amethi — Official Donor\'s Board')">
+              <div class="relative rounded-2xl overflow-hidden border-2 border-amber-500/60 shadow-2xl w-full bg-slate-950 p-2 cursor-pointer group" onclick="openImageModal('assets/images/donors-board.jpg', 'PM Shri School Jawahar Navodaya Vidyalaya, Gauriganj, Amethi — Official Donors Board')">
                 <img src="assets/images/donors-board.jpg" alt="PM Shri JNV Amethi Donor's Board Plaque" class="w-full h-auto object-contain mx-auto rounded-xl shadow group-hover:scale-[1.02] transition duration-300">
                 <div class="mt-2 text-center py-1.5 px-3 rounded-xl text-xs text-amber-300 font-bold bg-amber-500/15 border border-amber-500/40 flex items-center justify-center gap-1.5">
-                  <span>🏛️</span> <span>Official Vidyalaya Plaque — Directly Readable (Click for Fullscreen Zoom)</span>
+                  <span>🏛️</span> <span>Updated Official Vidyalaya Plaque — Directly Readable (Click for Fullscreen Zoom)</span>
                 </div>
               </div>
-              <span class="text-[11px] text-slate-400 mt-2 text-center">Permanent authentic plaque installed at the Vidyalaya Administrative Block</span>
+              <span class="text-[11px] text-slate-400 mt-2 text-center">Updated official Donors Board installed at PM SHRI JNV Gauriganj, Amethi</span>
             </div>
 
             <!-- Right: Digitally Transcribed & Audited Donor Ledger -->
             <div class="lg:col-span-6 space-y-3.5 max-w-full">
-              <div class="p-4 rounded-2xl bg-slate-950/80 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 max-w-full">
-                <div class="space-y-1 min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
-                    <strong class="text-white text-sm">Shri Vivek Tiwari</strong>
-                  </div>
-                  <p class="text-xs text-amber-300 font-medium ml-8">Alumnus 1987-1994 Batch • Aravali House</p>
-                </div>
-                <div class="w-full sm:w-auto text-left sm:text-right mt-1 sm:mt-0 flex-shrink-0">
-                  <span class="text-xs font-bold text-emerald-400 block">Trophy Worth ₹54,000/-</span>
-                  <span class="text-[10px] text-slate-400">National Cricket Championship 2023</span>
-                </div>
-              </div>
-
-              <div class="p-4 rounded-2xl bg-slate-950/80 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 max-w-full">
-                <div class="space-y-1 min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
-                    <strong class="text-white text-sm">Shri Vivek Tiwari</strong>
-                  </div>
-                  <p class="text-xs text-amber-300 font-medium ml-8">Alumnus 1987-1994 Batch • Aravali House</p>
-                </div>
-                <div class="w-full sm:w-auto text-left sm:text-right mt-1 sm:mt-0 flex-shrink-0">
-                  <span class="text-xs font-bold text-emerald-400 block">Earth Filling Worth ₹96,000/-</span>
-                  <span class="text-[10px] text-slate-400">Vidyalaya Ground Development</span>
-                </div>
-              </div>
-
-              <div class="p-4 rounded-2xl bg-slate-950/80 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 max-w-full">
-                <div class="space-y-1 min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
-                    <strong class="text-white text-sm">Shri Rama Sankar Yadav</strong>
-                  </div>
-                  <p class="text-xs text-amber-300 font-medium ml-8">Alumnus 1987-1994 Batch • Head Master Model School Pachehari</p>
-                </div>
-                <div class="w-full sm:w-auto text-left sm:text-right mt-1 sm:mt-0 flex-shrink-0">
-                  <span class="text-xs font-bold text-emerald-400 block">8 Cement Campus Benches</span>
-                  <span class="text-[10px] text-slate-400">Campus Seating Infrastructure</span>
-                </div>
-              </div>
-
-              <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-950/60 via-slate-950 to-amber-950/40 border-2 border-amber-500/60 shadow-lg space-y-2 max-w-full">
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 max-w-full">
-                  <div class="space-y-1 min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
-                      <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
-                      <div class="min-w-0 flex-1">
-                        <strong class="text-white text-sm block">Shri Vivek Tiwari <span class="text-xs font-normal text-slate-300">(1987-1994)</span> & Dr. Ratnesh Tiwari <span class="text-xs font-normal text-slate-300">(1996-2003)</span></strong>
-                        <span class="text-[11px] text-amber-300 font-semibold block">Proprietors: Satyapath Foundation & Koshish Marketing Solutions Pvt. Ltd.</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="w-full sm:w-auto text-left sm:text-right mt-1 sm:mt-0 flex-shrink-0">
-                    <span class="text-sm font-black text-amber-400 block font-mono">₹13,00,000/- (13 Lakhs)</span>
-                    <span class="text-[10px] text-emerald-300 font-bold uppercase">Mega Institutional Grant</span>
+              <!-- Entry 1: Shri Vivek Tiwari & Shri Ratnesh Tiwari -->
+              <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-950/60 via-slate-950 to-amber-950/40 border-2 border-amber-500/60 shadow-lg space-y-2.5 max-w-full">
+                <div class="flex items-start gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <strong class="text-white text-sm block">Shri Vivek Tiwari <span class="text-xs font-normal text-amber-300">(Alumnus 1987–1994 Batch)</span></strong>
+                    <strong class="text-white text-sm block">Shri Ratnesh Tiwari <span class="text-xs font-normal text-amber-300">(Alumnus 1996–2003 Batch)</span></strong>
+                    <span class="text-[11px] text-amber-200/90 font-semibold block">(Proprietors: Satyapath Foundation And Koshish Marketing Solutions Pvt. Ltd.)</span>
                   </div>
                 </div>
-                <div class="pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs text-slate-300">
-                  <span class="font-semibold text-white flex items-center gap-1.5">
-                    <span class="text-amber-400">⚡</span> 125 KVA Kirloskar I-Green Genset
-                  </span>
-                  <span class="text-[11px] text-slate-400">Uninterrupted Vidyalaya Power Backup</span>
+                <div class="grid grid-cols-1 gap-1.5 pt-2 border-t border-amber-500/20 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• Trophy <span class="text-[10px] text-slate-400">(National Cricket Championship 2023)</span></span>
+                    <span class="font-bold text-emerald-400 font-mono flex-shrink-0">₹54,000/-</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• Earth Filling</span>
+                    <span class="font-bold text-emerald-400 font-mono flex-shrink-0">₹96,000/-</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-white flex items-center gap-1"><span class="text-amber-400">⚡</span> 125 KVA Kirloskar I-Green Genset</span>
+                    <span class="font-black text-amber-400 font-mono flex-shrink-0">₹13,00,000/-</span>
+                  </div>
                 </div>
 
                 <!-- Verified Campus Installation Photo of the Genset -->
                 <div class="pt-1.5">
                   <div class="relative rounded-xl overflow-hidden border border-amber-500/50 shadow-md cursor-pointer group bg-slate-950" onclick="openImageModal('assets/images/genset.jpeg', 'PM SHRI JNV Amethi — 125 KVA Kirloskar I-Green Genset Installed on Campus (Grant by Shri Vivek Tiwari & Dr. Ratnesh Tiwari)')">
-                    <img src="assets/images/genset.jpeg" alt="125 KVA Kirloskar I-Green Genset Installed at JNV Gauriganj Campus" class="w-full h-44 sm:h-52 object-cover object-center group-hover:scale-[1.02] transition duration-300">
+                    <img src="assets/images/genset.jpeg" alt="125 KVA Kirloskar I-Green Genset Installed at JNV Gauriganj Campus" class="w-full h-40 sm:h-48 object-cover object-center group-hover:scale-[1.02] transition duration-300">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent flex items-end p-2.5">
                       <div class="flex items-center justify-between w-full text-[11px]">
                         <span class="text-white font-semibold flex items-center gap-1.5">
@@ -1540,6 +1544,69 @@
                   <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400 px-1">
                     <span>Authentic installation at Vidyalaya utility yard</span>
                     <span class="text-emerald-400 font-semibold">✓ Permanent Institutional Asset</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Entry 2: Shri Rama Shankar Yadav -->
+              <div class="p-4 rounded-2xl bg-slate-950/80 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 max-w-full">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
+                    <strong class="text-white text-sm">Shri Rama Shankar Yadav</strong>
+                  </div>
+                  <p class="text-xs text-amber-300 font-medium ml-8">Alumnus 1987–1994 Batch</p>
+                </div>
+                <div class="w-full sm:w-auto text-left sm:text-right mt-1 sm:mt-0 flex-shrink-0">
+                  <span class="text-xs font-bold text-emerald-400 block">Cement Benches — (08 Nos.)</span>
+                  <span class="text-[10px] text-slate-400">Campus Seating Infrastructure</span>
+                </div>
+              </div>
+
+              <!-- Entry 3: ACC Adani Foundation -->
+              <div class="p-4 rounded-2xl bg-slate-950/80 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 max-w-full">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
+                    <strong class="text-white text-sm">ACC Adani Foundation</strong>
+                  </div>
+                  <p class="text-xs text-emerald-300 font-medium ml-8">CSR Institutional Partner</p>
+                </div>
+                <div class="w-full sm:w-auto text-left sm:text-right mt-1 sm:mt-0 flex-shrink-0">
+                  <span class="text-sm font-black text-emerald-400 block font-mono">₹25,00,000/-</span>
+                  <span class="text-[10px] text-slate-300">Mini Stadium (3 sets)</span>
+                </div>
+              </div>
+
+              <!-- Entry 4: District Magistrate, Amethi, Uttar Pradesh -->
+              <div class="p-4 rounded-2xl bg-slate-950/80 border border-sky-500/30 space-y-2 max-w-full">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
+                  <div>
+                    <strong class="text-white text-sm block">District Magistrate, Amethi, Uttar Pradesh</strong>
+                    <span class="text-[11px] text-sky-300 font-medium">District Administration Campus Development Grants</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 gap-1.5 pt-2 border-t border-sky-500/20 text-xs pl-8">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• Astronomy Lab</span>
+                    <span class="font-bold text-sky-300 font-mono">₹16,95,000/-</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• Junior Maths Lab</span>
+                    <span class="font-bold text-sky-300 font-mono">₹13,23,000/-</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• Junior Science Lab</span>
+                    <span class="font-bold text-sky-300 font-mono">₹13,23,000/-</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• Ceiling Fan</span>
+                    <span class="font-bold text-sky-300 font-mono">₹21,92,000/-</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-300">• High Mast Light</span>
+                    <span class="text-[11px] text-emerald-400 font-semibold">Installed</span>
                   </div>
                 </div>
               </div>
